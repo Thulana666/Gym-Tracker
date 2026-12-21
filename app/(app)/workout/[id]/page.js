@@ -13,6 +13,7 @@ import { useApi, invalidate } from '@/lib/client/useApi';
 import { put, post, del } from '@/lib/client/api';
 import { newClientId } from '@/lib/client/ids';
 import { useUnits } from '@/components/app/ProfileContext';
+import WeightHint from '@/components/workout/WeightHint';
 import { PR_LABEL } from '@/lib/calc/prs';
 import { CARDIO_LABEL } from '@/lib/constants';
 import { fmtDate, fmtDuration, todayKey } from '@/lib/dates';
@@ -115,7 +116,10 @@ function EditEntry({ entry, onChange, u }) {
     });
   return (
     <div className={styles.editEntry}>
-      <strong className="small">{entry.exercises.map((x) => x.name).join(' + ')}</strong>
+      <div className={styles.editHead}>
+        <strong className="small">{entry.exercises.map((x) => x.name).join(' + ')}</strong>
+        <WeightHint exercises={entry.exercises} />
+      </div>
       {entry.sets.map((s, si) => (
         <div key={si} className={styles.editSet}>
           <button

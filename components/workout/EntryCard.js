@@ -28,6 +28,7 @@ import { previousSets, newSet } from '@/lib/client/workoutState';
 import { kgToDisplay, round } from '@/lib/units';
 import { fmtDate } from '@/lib/dates';
 import { MUSCLE_LABEL } from '@/lib/constants';
+import WeightHint from './WeightHint';
 import styles from './workout.module.css';
 
 const LETTERS = 'ABCD';
@@ -289,6 +290,7 @@ export default function EntryCard({
             <span className="xs muted">
               {entry.targetSets} × {entry.repMin}–{entry.repMax} · rest {entry.restSec}s{lastDate ? ` · last ${fmtDate(lastDate)}` : ''}
             </span>
+            <WeightHint exercises={entry.exercises} />
           </div>
           <div className={styles.entryRight}>
             <span className={`${styles.count} ${allDone ? styles.countDone : ''}`}>

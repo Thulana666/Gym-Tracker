@@ -118,3 +118,18 @@ test('readiness and nutrition estimates', () => {
   assert.equal(t.proteinG, 108);
   assert.equal(macrosFor({ kcal: 165, protein: 31 }, 200).protein, 62);
 });
+
+test('weight hints say what number to log for each kind of equipment', async () => {
+  const { weightHint, EQUIPMENT } = await import('../lib/constants.js');
+  assert.equal(weightHint({ equipment: 'barbell', loadType: 'weighted' }), 'total, bar included');
+  assert.equal(weightHint({ equipment: 'dumbbell', loadType: 'weighted' }), 'one dumbbell');
+  assert.equal(weightHint({ equipment: 'plate-loaded', loadType: 'weighted' }), 'all plates, both sides');
+  assert.equal(weightHint({ equipment: 'cable', loadType: 'weighted' }), 'the stack number');
+  assert.equal(weightHint({ equipment: 'bodyweight', loadType: 'bodyweight' }), 'added weight only');
+  assert.equal(weightHint({ equipment: 'cardio-machine', loadType: 'duration' }), '');
+  assert.equal(weightHint(null), '');
+  // every weighted equipment type a library exercise can use has a hint
+  for (const e of EQUIPMENT.filter((x) => x.increment > 0 && x.key !== 'bodyweight')) {
+    assert.ok(weightHint({ equipment: e.key, loadType: 'weighted' }), e.key);
+  }
+});

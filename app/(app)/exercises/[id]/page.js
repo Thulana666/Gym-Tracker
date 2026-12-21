@@ -11,6 +11,7 @@ import { PageHeader, CardsSkeleton, ErrorState, Stat } from '@/components/ui/Fee
 import { useToast } from '@/components/ui/Toast';
 import { ChartFrame, TrendChart } from '@/components/charts/Charts';
 import ExerciseForm from '@/components/exercises/ExerciseForm';
+import WeightHint from '@/components/workout/WeightHint';
 import { useApi, invalidate } from '@/lib/client/useApi';
 import { put, del, api } from '@/lib/client/api';
 import { compressImage } from '@/lib/client/media';
@@ -154,6 +155,7 @@ export default function ExerciseDetail({ params }) {
             ))}
             {data.inProgram && <span className="badge badge-orange">In your programme</span>}
           </div>
+          <WeightHint exercises={[ex]} label="Log the weight as:" className="small muted" />
 
           <div className={styles.bests}>
             <Stat label="Heaviest" value={b.maxWeight ? `${w(b.maxWeight)}` : '—'} unit={b.maxWeight ? u : undefined} sub={b.maxWeight ? `for ${b.maxWeightReps} reps` : 'No sets logged yet'} />

@@ -124,6 +124,11 @@
   display: grid;
   gap: 8px;
 }
+.editHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 .editSet {
   display: flex;
   align-items: flex-start;
