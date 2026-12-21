@@ -48,6 +48,16 @@ async function fullBleed(size, fill) {
   return sharp({ create: { width: size, height: size, channels: 3, background: BACKDROP } }).composite([{ input: panel, left: offset, top: offset }]);
 }
 
+const BADGE_GLYPH = [
+  [6, 38, 8, 20],
+  [16, 26, 14, 44],
+  [32, 42, 32, 12],
+  [66, 26, 14, 44],
+  [82, 38, 8, 20],
+]
+  .map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#fff"/>`)
+  .join('');
+
 const png = { compressionLevel: 9, palette: true, quality: 100, dither: 0.6 };
 const jobs = [
   ['icon-192.png', () => badge(192).png(png)],
@@ -57,6 +67,8 @@ const jobs = [
   // iOS rounds the corners itself and shows transparency as black.
   ['apple-touch-icon.png', async () => (await fullBleed(180, 1)).png(png)],
   ['favicon-32.png', async () => (await mark(32)).png({ compressionLevel: 9 })],
+  // Android notification badge: only the alpha channel is used, so a plain white dumbbell.
+  ['badge-96.png', () => sharp(svg(96, 96, BADGE_GLYPH)).png({ compressionLevel: 9 })],
   // In-app logo: sidebar and header mark (30–36px) and the sign-in hero (≈180px), at 2–3× density.
   ['mark-96.webp', async () => (await mark(96)).webp({ quality: 90, alphaQuality: 100 })],
   ['logo-384.webp', () => badge(384).webp({ quality: 86, alphaQuality: 100 })],

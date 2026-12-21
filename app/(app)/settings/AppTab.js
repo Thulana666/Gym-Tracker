@@ -7,10 +7,11 @@ import { Segmented, Toggle } from '@/components/ui/Form';
 import { useToast } from '@/components/ui/Toast';
 import { useProfile } from '@/components/app/ProfileContext';
 import { applyPrefs, systemReducedMotion } from '@/lib/client/prefs';
+import { enableNotifications, permissionNow, sendTestPush } from '@/lib/client/push';
+import { BLOCKED_HELP } from '@/components/workout/NotificationPrompt';
 import { subscribePwa, pwaState, pwaServerState, promptInstall, applyUpdate, isIos } from '@/lib/client/pwa';
 
 const noop = () => () => {};
-const permissionNow = () => (typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
 
 export default function AppTab() {
   const toast = useToast();
@@ -39,14 +40,29 @@ export default function AppTab() {
     applyPrefs({ ...prefs, animations });
     save({ animations });
   };
-  const setRestNotify = async (on) => {
-    if (!on) return save({ restNotify: false });
-    if (perm === 'unsupported') return toast.error('This browser does not support notifications.');
-    let p = perm;
-    if (p === 'default') p = await Notification.requestPermission();
-    setPermission(p);
-    if (p !== 'granted') return toast.error('Notifications are blocked for this site. Allow them in your browser settings, then try again.');
-    save({ restNotify: true });
+  const setNotify = async (key, on) => {
+    if (!on) return save({ [key]: false });
+    try {
+      const result = await enableNotifications(profile.user);
+      setPermission(permissionNow());
+      if (result === 'on') return save({ [key]: true });
+      if (result === 'denied') toast.error(BLOCKED_HELP);
+      if (result === 'unsupported') toast.error('This browser does not support notifications.');
+    } catch (e) {
+      toast.error(e.message || 'This phone could not be registered for notifications. Try again.');
+    }
+  };
+  const [testing, setTesting] = useState(false);
+  const test = async () => {
+    setTesting(true);
+    try {
+      await sendTestPush(profile.user);
+      toast.success('Lock your phone now. The notification arrives in about 6 seconds.');
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setTesting(false);
+    }
   };
 
   return (
@@ -133,27 +149,27 @@ export default function AppTab() {
       <Card title="Notifications" icon={BellRing}>
         <div className="stack">
           <Toggle
-            label="Notify me when rest is over"
-            description="A system notification while the app is in the background or the phone is locked. On iPhone this needs the app added to the Home Screen."
+            label="Alert me when rest is over"
+            description="Sounds and vibrates while the phone is locked or you are in another app. On iPhone this needs the app added to the Home Screen."
             checked={prefs.restNotify === true && perm === 'granted'}
-            onChange={setRestNotify}
+            onChange={(v) => setNotify('restNotify', v)}
             disabled={perm === 'unsupported'}
           />
-          {perm === 'denied' && <p className="xs" style={{ color: 'var(--amber)' }}>Notifications are blocked for this site in your browser settings.</p>}
-          {prefs.restNotify && perm === 'granted' && (
-            <Button
-              size="sm"
-              variant="ghost"
-              style={{ justifySelf: 'start' }}
-              onClick={async () => {
-                const reg = await navigator.serviceWorker?.getRegistration();
-                const opts = { body: 'This is what a finished rest timer looks like.', tag: 't666-test', icon: '/icons/icon-192.png' };
-                if (reg) reg.showNotification('666 Fitness', opts);
-                else new Notification('666 Fitness', opts);
-              }}
-            >
-              Send a test notification
-            </Button>
+          <Toggle
+            label="Workout on the lock screen"
+            description="Shows your next set and rest, with buttons to tick a set, change exercise, add rest or skip it."
+            checked={prefs.lockScreen !== false && perm === 'granted'}
+            onChange={(v) => setNotify('lockScreen', v)}
+            disabled={perm === 'unsupported'}
+          />
+          {perm === 'denied' && <p className="xs" style={{ color: 'var(--amber)' }}>{BLOCKED_HELP}</p>}
+          {perm === 'granted' && (
+            <div className="stack-sm">
+              <Button size="sm" variant="glass" style={{ justifySelf: 'start', alignSelf: 'start' }} onClick={test} loading={testing}>
+                Send a test notification
+              </Button>
+              <span className="xs muted">Nothing arrives? Open App info for 666 Fitness (or Chrome) in Android settings and allow notifications, including on the lock screen.</span>
+            </div>
           )}
           <p className="xs muted">Achievements, records and sync messages appear under the bell in the app. They are never sent anywhere else.</p>
         </div>

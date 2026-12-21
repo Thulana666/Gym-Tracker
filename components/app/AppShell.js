@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { PanelLeftClose, PanelLeftOpen, Bell, CloudOff, RefreshCw, Ellipsis, Play, Trophy, Info } from 'lucide-react';
 import { NAV, MOBILE_NAV, isActive } from './nav';
 import { ProfileProvider, useProfile } from './ProfileContext';
+import LockScreenBridge from './LockScreenBridge';
 import Avatar from './Avatar';
 import { Modal } from '@/components/ui/Modal';
 import { useApi } from '@/lib/client/useApi';
@@ -285,6 +286,7 @@ function Shell({ children }) {
 export default function AppShell({ children }) {
   return (
     <ProfileProvider>
+      <LockScreenBridge />
       <Shell>{children}</Shell>
     </ProfileProvider>
   );

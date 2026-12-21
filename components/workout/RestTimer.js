@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Timer, Plus, Minus, SkipForward, Maximize2, X } from 'lucide-react';
 import { ProgressRing } from '@/components/ui/Motion';
-import { beep, vibrate, notifyInBackground } from '@/lib/client/media';
+import { beep, vibrate } from '@/lib/client/media';
+import { restOverInBackground } from '@/lib/client/push';
 import { fmtClock } from '@/lib/dates';
 import styles from './workout.module.css';
 
@@ -16,7 +17,7 @@ export const REST_PRESETS = [30, 60, 90, 120, 180];
 /** Timestamp `sec` seconds from now (only called from event handlers). */
 const msFromNow = (sec) => Date.now() + sec * 1000;
 
-export default function RestTimer({ rest, onChange, sound = true, vibration = true, notify = false }) {
+export default function RestTimer({ rest, onChange, sound = true, vibration = true }) {
   const [now, setNow] = useState(() => Date.now());
   const [expanded, setExpanded] = useState(false);
   const fired = useRef(null);
@@ -38,18 +39,20 @@ export default function RestTimer({ rest, onChange, sound = true, vibration = tr
 
   // `rest` is a fresh copy after every workout update, so key this on its end time.
   const endsAt = rest?.endsAt;
-  const label = rest?.label;
   useEffect(() => {
     if (!done) return;
     if (fired.current !== endsAt) {
       fired.current = endsAt;
-      if (sound) beep();
-      if (vibration) vibrate([180, 90, 180]);
-      if (notify) notifyInBackground('Rest is over', `${label || 'Rest'} finished. Time for the next set.`);
+      if (document.visibilityState === 'hidden') restOverInBackground(endsAt);
+      // Reopening the app long after the rest ended is not news; stay quiet.
+      if (Date.now() - endsAt < 3000) {
+        if (sound) beep();
+        if (vibration) vibrate([180, 90, 180]);
+      }
     }
     const t = setTimeout(() => onChangeRef.current(null), 2500);
     return () => clearTimeout(t);
-  }, [done, endsAt, label, sound, vibration, notify]);
+  }, [done, endsAt, sound, vibration]);
 
   const adjust = (sec) => {
     if (!rest) return;

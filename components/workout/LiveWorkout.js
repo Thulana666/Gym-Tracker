@@ -12,12 +12,16 @@ import { useToast } from '@/components/ui/Toast';
 import EntryCard from './EntryCard';
 import ExercisePicker from './ExercisePicker';
 import RestTimer from './RestTimer';
+import NotificationPrompt from './NotificationPrompt';
+import { useProfile } from '@/components/app/ProfileContext';
 import { get, post } from '@/lib/client/api';
 import { getCached, invalidate } from '@/lib/client/useApi';
 import { loadActive, saveActive, clearActive, loadCtx, saveCtx, saveSummary } from '@/lib/client/activeWorkout';
-import { buildWorkout, makeEntry, snap, suggestionFor, toPayload, progressCounts, localTotals, elapsedSec } from '@/lib/client/workoutState';
-import { checkSetPR, bumpBests, PR_LABEL } from '@/lib/calc/prs';
-import { displayToKg, kgToDisplay, round } from '@/lib/units';
+import { buildWorkout, makeEntry, snap, suggestionFor, toPayload, progressCounts, localTotals, elapsedSec, completeSetIn } from '@/lib/client/workoutState';
+import { applyLockChanges } from '@/lib/client/lockscreen';
+import { onLockChanges } from '@/lib/client/push';
+import { PR_LABEL } from '@/lib/calc/prs';
+import { kgToDisplay, round } from '@/lib/units';
 import { fmtClock } from '@/lib/dates';
 import { CARDIO_TYPES } from '@/lib/constants';
 import { primeAudio, vibrate } from '@/lib/client/media';
@@ -206,8 +210,11 @@ export default function LiveWorkout() {
     return result;
   };
 
-  const prefs = w?.settings?.prefs || {};
-  useWakeLock(!!w && prefs.wakeLock !== false);
+  // Current settings, so a change made during a workout applies to it; the copy taken when
+  // it started is the fallback until the profile has loaded.
+  const { profile } = useProfile();
+  const livePrefs = profile?.prefs || w?.settings?.prefs || {};
+  useWakeLock(!!w && livePrefs.wakeLock !== false);
 
   const mergeCtx = useCallback((res) => {
     setCtx((c) => {
@@ -319,94 +326,50 @@ export default function LiveWorkout() {
     });
   };
 
+  const celebrate = (prs) => {
+    if (!prs?.length || livePrefs.prAlerts === false) return;
+    if (livePrefs.vibration !== false) vibrate([60, 40, 60, 40, 120]);
+    const u = wRef.current?.units || 'kg';
+    const kgText = (v) => `${round(kgToDisplay(v, u), 1)} ${u}`;
+    for (const pr of prs)
+      toast.pr(`New PR: ${pr.name}`, {
+        body: `${PR_LABEL[pr.type]} · ${pr.type === 'reps' ? `${pr.value} reps at ${kgText(pr.weightKg)}` : pr.type === 'e1rm' ? `${kgText(pr.value)} estimated` : kgText(pr.value)}`,
+      });
+  };
+  const scrollToEntry = (uid, delay) => setTimeout(() => document.getElementById(`entry-${uid}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), delay);
+
   const completeSet = (entryUid, setUid) => {
     primeAudio();
-    const feedback = mutateNow((s) => {
-      let feedback = null;
-      const ei = s.entries.findIndex((x) => x.uid === entryUid);
-      const e = s.entries[ei];
-      const set = e?.sets.find((x) => x.uid === setUid);
-      if (!set) return;
-      if (set.completed) {
+    const result = mutateNow((s) => {
+      const set = s.entries.find((x) => x.uid === entryUid)?.sets.find((x) => x.uid === setUid);
+      if (set?.completed) {
         set.completed = false;
         set.completedAt = null;
         set.prTypes = [];
         return null;
       }
-      // Empty fields take the value shown as a placeholder (last time or the accepted target).
-      const workIndex = e.sets.filter((x) => !x.isWarmup).indexOf(set);
-      for (let i = 0; i < set.parts.length; i++) {
-        const st = set.parts[i].stages[0];
-        const ex = e.exercises[i];
-        const prevSets = (ctx.prefill[ex.exerciseId]?.last?.sets || []).filter((x) => !x.isWarmup);
-        const prev = set.isWarmup ? null : prevSets[workIndex] || prevSets[prevSets.length - 1];
-        if (st.weight === '') {
-          if (!set.isWarmup && e.suggestion?.status === 'accepted' && e.exercises.length === 1) st.weight = String(e.suggestion.display);
-          else if (prev?.stages?.[0]) st.weight = String(round(kgToDisplay(prev.stages[0].weightKg || 0, s.units), 2));
-          else st.weight = ex.loadType === 'weighted' ? '' : '0';
-        }
-        if (st.reps === '' && prev?.stages?.[0]?.reps) st.reps = String(prev.stages[0].reps);
-        if (!(Number(st.reps) > 0)) return { abort: true, error: `Enter the reps for ${ex.name}.` };
-        if (ex.loadType === 'weighted' && st.weight === '') return { abort: true, error: `Enter the weight for ${ex.name}.` };
-      }
-      set.completed = true;
-      set.completedAt = Date.now();
-
-      // Live PR check against the bests known when the workout started (warm-ups never count).
-      if (!set.isWarmup) {
-        s.bests = s.bests || {};
-        const hits = [];
-        set.parts.forEach((p, i) => {
-          const ex = e.exercises[i];
-          const st = p.stages[0];
-          const weightKg = displayToKg(Number(st.weight) || 0, s.units) || 0;
-          const reps = Number(st.reps);
-          const b = s.bests[ex.exerciseId];
-          const prs = b ? checkSetPR(b, { weightKg, reps, loadType: ex.loadType }) : [];
-          if (prs.length) {
-            hits.push(...prs.map((pr) => ({ ...pr, exerciseId: ex.exerciseId, name: ex.name })));
-            set.prTypes = prs.map((pr) => pr.type);
-          }
-          if (b) s.bests[ex.exerciseId] = bumpBests(b, { weightKg, reps, loadType: ex.loadType });
-        });
-        if (hits.length) {
-          s.prs = [...(s.prs || []), ...hits.map((h) => ({ ...h, setUid }))];
-          feedback = { prs: hits };
-        }
-      }
-
-      // Rest timer
-      if (s.settings?.prefs?.autoRestTimer !== false) {
-        const dur = set.isWarmup ? Math.min(60, e.restSec || 60) : e.restSec || 90;
-        if (dur > 0) s.rest = { endsAt: Date.now() + dur * 1000, duration: dur, label: e.kind === 'superset' ? 'Rest after round' : 'Rest' };
-      }
-
-      // Move focus to the next unfinished exercise when this one is done.
-      const working = e.sets.filter((x) => !x.isWarmup);
-      if (working.length && working.every((x) => x.completed)) {
-        const next = s.entries.findIndex((x, i) => i > ei && !x.skipped && x.sets.some((y) => !y.completed && !y.isWarmup));
-        if (next !== -1) {
-          s.focus = next;
-          feedback = { ...(feedback || {}), scrollTo: s.entries[next].uid };
-        }
-      }
-      return feedback;
+      const r = completeSetIn(s, { entryUid, setUid, prefill: ctx.prefill });
+      return r.error ? { ...r, abort: true } : r;
     });
-    if (!feedback) return;
-    if (feedback.error) toast.error(feedback.error);
-    {
-      if (feedback.prs && prefs.prAlerts !== false) {
-        if (prefs.vibration !== false) vibrate([60, 40, 60, 40, 120]);
-        const u = wRef.current?.units || 'kg';
-        const kgText = (v) => `${round(kgToDisplay(v, u), 1)} ${u}`;
-        for (const pr of feedback.prs)
-          toast.pr(`New PR: ${pr.name}`, {
-            body: `${PR_LABEL[pr.type]} · ${pr.type === 'reps' ? `${pr.value} reps at ${kgText(pr.weightKg)}` : pr.type === 'e1rm' ? `${kgText(pr.value)} estimated` : kgText(pr.value)}`,
-          });
-      }
-      if (feedback.scrollTo) setTimeout(() => document.getElementById(`entry-${feedback.scrollTo}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
-    }
+    if (!result) return;
+    if (result.error) toast.error(result.error);
+    celebrate(result.prs);
+    if (result.scrollTo) scrollToEntry(result.scrollTo, 350);
   };
+
+  // Buttons pressed on the lock screen while this page was frozen are applied here.
+  const applyLock = useRef(null);
+  useEffect(() => {
+    applyLock.current = (changes) => {
+      const result = mutateNow((s) => applyLockChanges(s, changes, ctx.prefill));
+      if (wRef.current) saveActive(wRef.current); // before the presses are forgotten
+      celebrate(result?.prs);
+      const focus = wRef.current?.entries[wRef.current.focus];
+      if (focus) scrollToEntry(focus.uid, 100);
+    };
+  });
+  const active = !!w;
+  useEffect(() => (active ? onLockChanges((changes) => applyLock.current(changes)) : undefined), [active]);
 
   const decideSuggestion = async (entry, status) => {
     const sg = entry.suggestion;
@@ -547,6 +510,7 @@ export default function LiveWorkout() {
       </nav>
 
       <main className={styles.liveBody}>
+        <NotificationPrompt />
         {!w.entries.length && (
           <EmptyState icon={Dumbbell} title="Empty workout" action={<Button variant="primary" icon={Plus} onClick={() => setPicker({ mode: 'add' })}>Add exercise</Button>}>
             Add exercises as you go. Pick two at once to pair them as a superset.
@@ -599,9 +563,8 @@ export default function LiveWorkout() {
       <RestTimer
         rest={w.rest}
         onChange={(rest) => setW((s) => void (s.rest = rest))}
-        sound={prefs.sound !== false}
-        vibration={prefs.vibration !== false}
-        notify={prefs.restNotify === true}
+        sound={livePrefs.sound !== false}
+        vibration={livePrefs.vibration !== false}
       />
       {restOpen && (
         <Modal open={restOpen} onClose={() => setRestOpen(false)} title="Rest timer" size="sm">

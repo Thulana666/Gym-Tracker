@@ -54,6 +54,7 @@ const ProfileSchema = new Schema(
       wakeLock: { type: Boolean, default: true },
       prAlerts: { type: Boolean, default: true },
       restNotify: { type: Boolean, default: false },
+      lockScreen: { type: Boolean, default: true },
       progressionSessions: { type: Number, default: 1, min: 1, max: 3 },
       weekStartsOn: { type: String, enum: ['mon'], default: 'mon' },
     },

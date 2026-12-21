@@ -14,6 +14,7 @@ import { outboxItems } from '@/lib/client/outbox';
 import { loadActive, clearActive } from '@/lib/client/activeWorkout';
 import { clearCachedPages } from '@/lib/client/pwa';
 import { releaseDevice } from '@/lib/client/owner';
+import { forgetPush } from '@/lib/client/push';
 import styles from './settings.module.css';
 
 /** Removes personal data cached on this device. Theme and sidebar preferences stay. */
@@ -77,6 +78,7 @@ function DeleteAccount({ open, onClose }) {
     setBusy(true);
     try {
       await api('/api/account', { method: 'DELETE', body: { password, confirm } });
+      await forgetPush();
       clearDeviceData();
       window.location.href = '/register';
     } catch (e) {
@@ -127,6 +129,7 @@ export default function AccountTab() {
   const doSignOut = async () => {
     setBusy(true);
     try {
+      await forgetPush(); // needs the session, so before signing out
       await post(signOut.everywhere ? '/api/auth/logout-all' : '/api/auth/logout');
       clearDeviceData();
       window.location.href = '/login';

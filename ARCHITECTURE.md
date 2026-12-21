@@ -45,7 +45,8 @@ lib/client/                 browser-only helpers (api client, data cache, outbox
 lib/integrations/           wearable import contract (not connected yet)
 models/                     Mongoose schemas
 data/                       seed data: exercises, default programme, foods, achievements
-public/sw.js                service worker
+public/sw.js                service worker (caching, push, lock-screen card)
+public/sw-lock.js           rules for the lock-screen card, loaded by sw.js and by the tests
 public/icons/               app icons and in-app logo, built from assets/brand/logo-source.webp
 scripts/build-icons.mjs     `npm run icons`: regenerates public/icons from the logo
 proxy.js                    auth gate for pages (Next 16 "proxy", formerly middleware)
@@ -75,6 +76,7 @@ All documents carry `user` (ObjectId) and timestamps. Every query filters by `us
 | `recovery_logs` | one per dateKey: sleep, quality, soreness, fatigue, energy, stress, source |
 | `achievements` | unlocked badge + unlockedAt + seen |
 | `notifications` | in-app notifications (PRs, unlocks, sync issues) |
+| `push_devices` | browsers registered for push: endpoint, keys, `alertAt` (rest end being waited for) |
 | GridFS `uploads` | images (progress photos, avatar, exercise refs); metadata.user enforced on read |
 
 ### Workout session shape (uniform for straight sets, supersets and dropsets)
@@ -131,6 +133,25 @@ cardio[/id]  recovery  achievements  export (json|csv)  import (json backup)
   the server upserts with `$setOnInsert` on `{user, clientId}` so replays can never
   duplicate or overwrite a record that was edited later (conflict-safe).
 * Header pill shows Online / Offline / n pending.
+
+### Rest alerts and the lock-screen card
+
+Android freezes a background page within about a minute, so no timer in the page can announce
+the end of a rest. Two parts cover that:
+
+* **Push** (`lib/push.js`, `/api/push*`): when the app goes to the background during a rest it
+  posts the end time to `/api/push/rest`. The route answers at once, waits in `after()`, and
+  sends a push if `alertAt` still matches, so a skipped or changed rest sends nothing. Rests
+  over 240 s are handed to a fresh request to stay under `maxDuration`. The VAPID key pair is
+  derived from `AUTH_SECRET` (`lib/vapid.js`): no extra variable, and devices re-register by
+  themselves if the secret changes.
+* **Card** (`public/sw.js` + `sw-lock.js`): the page hands the service worker a snapshot of the
+  unfinished sets (`lib/client/lockscreen.js`). Its buttons update that snapshot and are queued
+  in IndexedDB; the app replays the queue through `completeSetIn`, the same function a tap in
+  the app uses, when it is next awake. Browsers allow about two buttons and no live countdown,
+  so the card shows the time the rest ends.
+
+`components/app/LockScreenBridge.js` connects the two to page visibility.
 
 ## 6. Calculation rules
 

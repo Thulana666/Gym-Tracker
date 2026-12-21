@@ -18,3 +18,4 @@ export { default as RecoveryLog } from './RecoveryLog.js';
 export { default as Achievement } from './Achievement.js';
 export { default as Notification } from './Notification.js';
 export { default as ExerciseStat } from './ExerciseStat.js';
+export { default as PushDevice } from './PushDevice.js';
