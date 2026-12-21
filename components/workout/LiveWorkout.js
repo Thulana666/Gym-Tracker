@@ -17,7 +17,7 @@ import { useProfile } from '@/components/app/ProfileContext';
 import { get, post } from '@/lib/client/api';
 import { getCached, invalidate } from '@/lib/client/useApi';
 import { loadActive, saveActive, clearActive, loadCtx, saveCtx, saveSummary } from '@/lib/client/activeWorkout';
-import { buildWorkout, makeEntry, snap, suggestionFor, toPayload, progressCounts, localTotals, elapsedSec, completeSetIn } from '@/lib/client/workoutState';
+import { buildWorkout, makeEntry, snap, suggestionFor, toPayload, progressCounts, localTotals, elapsedSec, completeSetIn, fillWeights } from '@/lib/client/workoutState';
 import { applyLockChanges } from '@/lib/client/lockscreen';
 import { onLockChanges } from '@/lib/client/push';
 import { PR_LABEL } from '@/lib/calc/prs';
@@ -300,6 +300,7 @@ export default function LiveWorkout() {
       if (!replace) {
         const entry = makeEntry(full, { settings: s.settings });
         entry.suggestion = suggestionFor(entry, prefill, exMap, s.settings?.prefs?.progressionSessions || 1, s.units);
+        fillWeights(entry, prefill, s.units);
         s.entries.push(entry);
         s.focus = s.entries.length - 1;
         return;
@@ -317,11 +318,13 @@ export default function LiveWorkout() {
         const next = makeEntry(exs, { section: e.section, sets: Math.max(1, remaining.length), repMin: e.repMin, repMax: e.repMax, restSec: e.restSec, technique: e.technique, settings: s.settings });
         next.options = e.options;
         next.suggestion = suggestionFor(next, prefill, exMap, s.settings?.prefs?.progressionSessions || 1, s.units);
+        fillWeights(next, prefill, s.units);
         s.entries.splice(idx + 1, 0, next);
       } else {
         e.exercises[replace.slot] = newSnap;
         for (const set of e.sets) set.parts[replace.slot] = { stages: set.parts[replace.slot].stages.map(() => ({ weight: '', reps: '' })), rir: '', rpe: '' };
         e.suggestion = suggestionFor({ ...e, suggestion: null }, prefill, exMap, s.settings?.prefs?.progressionSessions || 1, s.units);
+        fillWeights(e, prefill, s.units);
       }
     });
   };
@@ -380,7 +383,7 @@ export default function LiveWorkout() {
       if (status === 'rejected') e.suggestion = false;
       else {
         e.suggestion.status = 'accepted';
-        for (const set of e.sets) if (!set.isWarmup && !set.completed && set.parts[0].stages[0].weight === '') set.parts[0].stages[0].weight = String(sg.display);
+        fillWeights(e, ctx.prefill, s.units);
       }
     });
     try {

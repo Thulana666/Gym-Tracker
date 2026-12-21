@@ -24,7 +24,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Textarea, Stepper } from '@/components/ui/Form';
 import { CheckDraw } from '@/components/ui/Motion';
-import { previousSets, newSet } from '@/lib/client/workoutState';
+import { previousSets, newSet, addWorkingSet } from '@/lib/client/workoutState';
 import { kgToDisplay, round } from '@/lib/units';
 import { fmtDate } from '@/lib/dates';
 import { MUSCLE_LABEL } from '@/lib/constants';
@@ -235,22 +235,26 @@ export default function EntryCard({
       if (s) fn(s);
     });
 
-  const copyPrevious = () =>
-    onUpdate((e) => {
-      let wi = 0;
-      for (const s of e.sets) {
-        if (s.isWarmup) continue;
-        s.parts.forEach((p, i) => {
-          const prev = prevByPart[i]?.[wi];
-          if (!prev) return;
-          prev.stages.forEach((st, j) => {
-            if (!p.stages[j]) p.stages[j] = { weight: '', reps: '' };
-            if (!p.stages[j].weight) p.stages[j].weight = String(round(kgToDisplay(st.weightKg, units), 2));
-          });
-        });
-        wi += 1;
-      }
-    });
+  // Weights are filled in from the start; this brings back ones that were cleared, and last
+  // time's drop stages. `apply` false only reports whether there is anything to bring back.
+  const copyPrevious = (e, apply = true) => {
+    let found = false;
+    e.sets
+      .filter((s) => !s.isWarmup)
+      .forEach((s, wi) => {
+        if (s.completed) return;
+        s.parts.forEach((p, i) =>
+          prevByPart[i]?.[wi]?.stages.forEach((st, j) => {
+            if (!(st.weightKg > 0) || p.stages[j]?.weight) return;
+            found = true;
+            if (!apply) return;
+            const weight = String(round(kgToDisplay(st.weightKg, units), 2));
+            p.stages[j] = { reps: '', ...p.stages[j], weight, auto: weight };
+          })
+        );
+      });
+    return found;
+  };
 
   let workCounter = 0;
   let warmCounter = 0;
@@ -370,14 +374,14 @@ export default function EntryCard({
               ))}
             </AnimatePresence>
             <div className={styles.entryActions}>
-              <button type="button" className={styles.addSet} onClick={() => onUpdate((e) => void e.sets.push(newSet(e.exercises.length)))}>
+              <button type="button" className={styles.addSet} onClick={() => onUpdate((e) => addWorkingSet(e, prefill, units))}>
                 <Plus size={15} /> Add set
               </button>
               <button type="button" className={styles.addSet} onClick={() => onUpdate((e) => void e.sets.unshift(newSet(e.exercises.length, { warmup: true })))}>
                 <Plus size={15} /> Warm-up
               </button>
-              {prevByPart.some((p) => p.length) && (
-                <button type="button" className={styles.addSet} onClick={copyPrevious}>
+              {copyPrevious(entry, false) && (
+                <button type="button" className={styles.addSet} onClick={() => onUpdate((e) => void copyPrevious(e))}>
                   <Copy size={14} /> Copy last weights
                 </button>
               )}
