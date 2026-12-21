@@ -27,22 +27,31 @@ export function Modal({ open, onClose, title, children, footer, size = 'md', she
   const lastFocus = useRef(null);
   const drag = useDragControls();
   const startDrag = (e) => sheet && dismissible && e.pointerType !== 'mouse' && drag.start(e);
+  // Callers usually pass a new onClose arrow on every render. Read it through a ref so the
+  // effect below runs only when the dialog opens or closes: re-running it on each keystroke
+  // moved focus out of the dialog and back, which closed and reopened phone keyboards.
+  const latest = useRef({ onClose, dismissible });
+  useEffect(() => {
+    latest.current = { onClose, dismissible };
+  });
   useLockScroll(open);
   useEffect(() => {
     if (!open) return;
     lastFocus.current = document.activeElement;
     const t = setTimeout(() => {
+      // Leave focus alone if the user already tapped into a field.
+      if (panel.current?.contains(document.activeElement)) return;
       const el = panel.current?.querySelector('[autofocus], input, select, textarea, button:not([data-close])');
       (el || panel.current)?.focus?.();
     }, 60);
-    const onKey = (e) => e.key === 'Escape' && dismissible && onClose?.();
+    const onKey = (e) => e.key === 'Escape' && latest.current.dismissible && latest.current.onClose?.();
     window.addEventListener('keydown', onKey);
     return () => {
       clearTimeout(t);
       window.removeEventListener('keydown', onKey);
       lastFocus.current?.focus?.();
     };
-  }, [open, onClose, dismissible]);
+  }, [open]);
 
   if (typeof document === 'undefined') return null;
   return createPortal(

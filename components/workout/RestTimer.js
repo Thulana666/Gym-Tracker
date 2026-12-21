@@ -20,6 +20,12 @@ export default function RestTimer({ rest, onChange, sound = true, vibration = tr
   const [now, setNow] = useState(() => Date.now());
   const [expanded, setExpanded] = useState(false);
   const fired = useRef(null);
+  // The parent passes a new onChange on every render; keep the latest one without
+  // restarting the auto-dismiss below (which would cancel it for good).
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  });
 
   useEffect(() => {
     if (!rest) return;
@@ -30,15 +36,20 @@ export default function RestTimer({ rest, onChange, sound = true, vibration = tr
   const left = rest ? Math.max(0, Math.ceil((rest.endsAt - now) / 1000)) : 0;
   const done = rest && left === 0;
 
+  // `rest` is a fresh copy after every workout update, so key this on its end time.
+  const endsAt = rest?.endsAt;
+  const label = rest?.label;
   useEffect(() => {
-    if (!done || fired.current === rest.endsAt) return;
-    fired.current = rest.endsAt;
-    if (sound) beep();
-    if (vibration) vibrate([180, 90, 180]);
-    if (notify) notifyInBackground('Rest is over', `${rest.label || 'Rest'} finished. Time for the next set.`);
-    const t = setTimeout(() => onChange(null), 2500);
+    if (!done) return;
+    if (fired.current !== endsAt) {
+      fired.current = endsAt;
+      if (sound) beep();
+      if (vibration) vibrate([180, 90, 180]);
+      if (notify) notifyInBackground('Rest is over', `${label || 'Rest'} finished. Time for the next set.`);
+    }
+    const t = setTimeout(() => onChangeRef.current(null), 2500);
     return () => clearTimeout(t);
-  }, [done, rest, sound, vibration, notify, onChange]);
+  }, [done, endsAt, label, sound, vibration, notify]);
 
   const adjust = (sec) => {
     if (!rest) return;
