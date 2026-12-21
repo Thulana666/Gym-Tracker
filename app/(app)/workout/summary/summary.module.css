@@ -1,0 +1,101 @@
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+.badge {
+  width: 72px;
+  height: 72px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 24px;
+  background: var(--grad-brand);
+  color: #fff;
+  box-shadow: 0 16px 40px rgba(255, 90, 31, 0.3);
+}
+.title {
+  font-size: clamp(1.8rem, 4.4vw, 2.8rem);
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  margin-top: 6px;
+}
+.queued {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 8px;
+  font-size: var(--fs-xs);
+  color: var(--amber);
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.stat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.statIcon {
+  color: var(--orange);
+  margin-bottom: 4px;
+}
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.up {
+  color: var(--green);
+}
+.down {
+  color: var(--amber);
+}
+.prs {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.prs li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.prIcon {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--green-soft);
+  color: var(--green);
+}
+.exList {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.exList li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ach {
+  margin-top: 16px;
+}
+@media (max-width: 640px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -1,0 +1,139 @@
+/* THULANA_666 design tokens. Every colour, radius, shadow and duration lives here. */
+
+:root {
+  /* Brand */
+  --orange: #ff5a1f;
+  --red: #ff3030;
+  --orange-soft: rgba(255, 90, 31, 0.14);
+  --red-soft: rgba(255, 48, 48, 0.14);
+  --green: #34d27b;
+  --green-soft: rgba(52, 210, 123, 0.14);
+  --amber: #ffb020;
+  --blue: #4ea8ff;
+  --grad-brand: linear-gradient(135deg, #ff5a1f 0%, #ff3030 100%);
+  --grad-brand-soft: linear-gradient(135deg, rgba(255, 90, 31, 0.22), rgba(255, 48, 48, 0.12));
+
+  /* Dark theme (default) */
+  --bg: #080808;
+  --bg-2: #101010;
+  --surface: #171717;
+  --surface-2: #1e1e1e;
+  --surface-3: #262626;
+  --text: #ffffff;
+  --text-2: #c9c9c9;
+  --muted: #858585;
+  --faint: #545454;
+  --line: rgba(255, 255, 255, 0.07);
+  --line-2: rgba(255, 255, 255, 0.12);
+  --focus: rgba(255, 90, 31, 0.55);
+
+  /* Glass */
+  --glass-bg: rgba(23, 23, 23, 0.58);
+  --glass-bg-strong: rgba(16, 16, 16, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-highlight: rgba(255, 255, 255, 0.06);
+  --glass-blur: 22px;
+  --glass-sat: 150%;
+
+  /* Elevation */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 16px rgba(0, 0, 0, 0.25);
+  --shadow-2: 0 10px 40px rgba(0, 0, 0, 0.45);
+  --shadow-3: 0 24px 80px rgba(0, 0, 0, 0.6);
+
+  /* Shape */
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+
+  /* Spacing */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 32px;
+  --s-8: 40px;
+  --s-9: 56px;
+
+  /* Type */
+  --font-text: var(--font-geist), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: var(--font-grotesk), var(--font-text);
+  --font-mono: var(--font-geist-mono), ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-md: 0.9375rem;
+  --fs-lg: 1.0625rem;
+  --fs-xl: 1.375rem;
+  --fs-2xl: 1.75rem;
+  --fs-3xl: 2.25rem;
+  --fs-4xl: 3rem;
+  --fs-hero: clamp(2.4rem, 6vw, 4.25rem);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-1: 120ms;
+  --dur-2: 220ms;
+  --dur-3: 380ms;
+
+  /* Layout */
+  --sidebar-w: 248px;
+  --sidebar-w-collapsed: 76px;
+  --bottom-nav-h: 68px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --content-max: 1280px;
+
+  /* Charts (validated: CVD-safe on the dark card surface) */
+  --series-1: #ff5a1f;
+  --series-2: #338ced;
+  --series-3: #00b894;
+  --chart-grid: #262626;
+  --chart-axis: #3a3a3a;
+  --chart-ink: #9c9c9c;
+  --chart-ref: #8a8a8a;
+
+  color-scheme: dark;
+}
+
+/* Light theme */
+html[data-theme='light'] {
+  --bg: #f3f1ee;
+  --bg-2: #ebe8e4;
+  --surface: #ffffff;
+  --surface-2: #f6f4f1;
+  --surface-3: #ece9e5;
+  --text: #121212;
+  --text-2: #3a3a3a;
+  --muted: #6f6f6f;
+  --faint: #a8a8a8;
+  --line: rgba(0, 0, 0, 0.07);
+  --line-2: rgba(0, 0, 0, 0.12);
+  --glass-bg: rgba(255, 255, 255, 0.66);
+  --glass-bg-strong: rgba(255, 255, 255, 0.88);
+  --glass-border: rgba(0, 0, 0, 0.06);
+  --glass-highlight: rgba(255, 255, 255, 0.7);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.05);
+  --shadow-2: 0 10px 40px rgba(0, 0, 0, 0.1);
+  --shadow-3: 0 24px 80px rgba(0, 0, 0, 0.16);
+  --series-1: #e8501a;
+  --series-2: #257de0;
+  --series-3: #00916f;
+  --chart-grid: #e7e7e7;
+  --chart-axis: #c2c2c2;
+  --chart-ink: #666666;
+  --chart-ref: #777777;
+  color-scheme: light;
+}
+
+/* Lower-cost rendering when the athlete turns animations off or the OS asks for less motion */
+html[data-motion='off'],
+html[data-perf='low'] {
+  --glass-blur: 0px;
+  --glass-bg: var(--surface);
+  --glass-bg-strong: var(--surface);
+}

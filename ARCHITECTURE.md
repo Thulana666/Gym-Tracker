@@ -1,0 +1,178 @@
+# THULANA_666 — Architecture
+
+Personal bodybuilding performance system. Next.js 16 (App Router, JavaScript), React 19,
+MongoDB + Mongoose 9, Motion 15, Recharts 3, Lucide icons, plain CSS + CSS Modules.
+
+## 1. Requirement priorities
+
+1. Reliable workout tracking (never lose a set) → active session lives in `localStorage`,
+   written on every change; finished sessions go through an idempotent outbox.
+2. Accurate history → sessions are **snapshots**. Editing a template or an exercise never
+   rewrites a past session (name, muscles, rep range, load type are copied into the session).
+3. Progressive overload → double-progression engine + validated PR rules (see §6).
+4. Mobile usability → full-screen live workout, numeric keyboards, 48px+ targets,
+   "tap ✓ on an empty row = log the shown target".
+5. Analytics → all charts are computed from stored sessions/logs; empty states when no data.
+6. Premium UI → design tokens, glass surfaces, purposeful motion, reduced-motion support.
+
+## 2. Folder layout
+
+```
+app/
+  layout.js                 fonts, theme bootstrap, providers
+  manifest.js               PWA manifest
+  icons/…/route.js          PNG icons generated with next/og at build time
+  offline/page.js           offline fallback
+  (auth)/login, register    public pages
+  onboarding/page.js        first-run profile + programme setup
+  (app)/layout.js           AppShell (sidebar / bottom nav), all pages are client components
+  page.js                   redirects / to /dashboard
+  (app)/dashboard           Dashboard
+  (app)/workout/…           today, live session, session detail / edit / summary
+  (app)/history             calendar + training history
+  (app)/program/…           schedule modes, weekly schedule, template editor
+  (app)/exercises/…         library + detail
+  (app)/progress            overload, PRs, strength, muscle volume, insights
+  (app)/body                weight, measurements, composition, progress photos
+  (app)/nutrition | cardio | recovery | achievements | settings
+  api/…                     route handlers (see §4)
+components/ui               design-system primitives
+components/app              AppShell, navigation, sync status, profile context, shared app widgets
+components/charts           Recharts wrappers (one axis, table view, legend rules)
+components/<feature>        feature components
+lib/                        server + shared logic
+lib/calc/                   pure calculation modules (unit tested in tests/)
+lib/client/                 browser-only helpers (api client, data cache, outbox, active workout, PWA)
+lib/integrations/           wearable import contract (not connected yet)
+models/                     Mongoose schemas
+data/                       seed data: exercises, default programme, foods, achievements
+public/sw.js                service worker
+proxy.js                    auth gate for pages (Next 16 "proxy", formerly middleware)
+scripts/dev-db.mjs          local MongoDB for development (real mongod, persistent dbPath)
+```
+
+## 3. Data model (MongoDB)
+
+All documents carry `user` (ObjectId) and timestamps. Every query filters by `user`.
+
+| Collection | Purpose / key fields |
+|---|---|
+| `users` | email, passwordHash (bcrypt), tokenVersion, failedLogins, lockUntil |
+| `profiles` | 1:1 with user. name, avatarFileId, age, sex (optional), heightCm, startWeightKg, targetWeightKg, goal, experience, units, scheduleMode, scheduleModeHistory[{mode, from}], repRanges, restDefaults, nutritionTargets, prefs (animations, theme, sound, vibration, autoRest, wakeLock, progressionSessions), onboarded |
+| `exercises` | per-user library (seeded copy, fully editable). name, primary, secondary[], equipment, category, difficulty, loadType, repMin/Max, increment, instructions[], tips[], mistakes[], variations[], alternatives[], notes, favorite, imageFileId, isCustom, archived |
+| `programs` | active programme. templates[] (embedded), schedules.university/vacation {mon…sun: templateId \| null} |
+| `schedule_overrides` | date → templateId or rest (reschedule) |
+| `workout_sessions` | **snapshot** of a performed workout (see below). Unique `{user, clientId}` |
+| `personal_records` | PR events rebuilt from history per exercise |
+| `recommendations` | accepted / rejected overload suggestions |
+| `body_measurements` | dateKey, weightKg, 14 circumferences, composition fields (all optional) |
+| `progress_photos` | dateKey, category, fileId (GridFS), note |
+| `foods` | built-in (user = null) + custom foods, nutrition per 100 g, optional serving |
+| `nutrition_logs` | dateKey, meal, foodId/name snapshot, grams, macros snapshot; water entries |
+| `saved_meals`, `meal_plans` | meal templates and weekday plans |
+| `cardio_sessions` | type, duration, distance, speed, incline, HR, calories, intensity, sessionId |
+| `recovery_logs` | one per dateKey: sleep, quality, soreness, fatigue, energy, stress, source |
+| `achievements` | unlocked badge + unlockedAt + seen |
+| `notifications` | in-app notifications (PRs, unlocks, sync issues) |
+| GridFS `uploads` | images (progress photos, avatar, exercise refs); metadata.user enforced on read |
+
+### Workout session shape (uniform for straight sets, supersets and dropsets)
+
+```
+session {
+  clientId, templateId, templateName, scheduleMode, dateKey, startedAt, endedAt,
+  durationSec, pausedSec, bodyweightKg, notes, status,
+  entries: [{
+    blockId, section, kind: 'straight' | 'superset', order, skipped, notes,
+    targetSets, repMin, repMax, restSec, technique,
+    exercises: [{ exerciseId, name, primary, secondary[], equipment, loadType }],   // A, B …
+    sets: [{                                  // a "round" for supersets
+      setNumber, isWarmup, completed, completedAt, notes,
+      parts: [{ stages: [{ weightKg, reps }], rir, rpe }]   // one part per exercise
+    }]                                                     // stages[1..] = dropset stages
+  }],
+  cardio: { type, minutes, distanceKm, … } | null
+}
+```
+
+## 4. API (route handlers)
+
+`lib/api.js#route()` wraps each handler: DB connect, session check, same-origin check for
+mutations, zod validation, uniform JSON errors. The client sends `x-today: YYYY-MM-DD`
+(local date) so "today" is the athlete's day, not the server's UTC day.
+
+```
+auth/register | login | logout                profile (GET/PUT)          me
+program (GET/PUT)  program/mode (PUT)          schedule/overrides (GET/POST/DELETE)
+exercises (GET/POST)  exercises/[id] (GET/PUT/DELETE)  exercises/[id]/history
+workouts (GET/POST idempotent)  workouts/[id] (GET/PUT/DELETE)  workouts/prefill
+progress/overload  progress/recommendations  records  analytics  insights  dashboard
+body/measurements[/id]   photos (GET/POST multipart)  photos/[id]  files/[id]
+nutrition/foods  nutrition/logs[/id]  nutrition/meals[/id][/log]  nutrition/plan[/apply]
+nutrition/copy  nutrition/summary
+cardio[/id]  recovery  achievements  export (json|csv)  import (json backup)
+```
+
+## 5. Offline & sync
+
+* Service worker (`public/sw.js`, production only): precaches `/offline` and the icons,
+  cache-first for hashed `/_next/static` assets, network-first for pages with the last cached
+  copy (then `/offline`) as fallback. It never caches `/api/*`: private data and photos always
+  go through authentication.
+* Data cache: `useApi` keeps the last good response per URL in memory and
+  `localStorage['t666:cache:*']` (stale-while-revalidate), so visited pages show data offline.
+  Signing out clears it, the outbox, the active workout and the cached pages.
+* Install prompt and "update ready" state live in `lib/client/pwa.js` (Settings → App).
+* Active workout: `localStorage['t666:active-workout']`, rewritten on every change → survives
+  reloads, crashes, closed tabs. A "Resume workout" banner restores it.
+* Outbox: mutations that fail on network errors are queued in `localStorage['t666:outbox']`
+  and replayed on `online`, on app start and every 30 s. Every create carries a `clientId`;
+  the server upserts with `$setOnInsert` on `{user, clientId}` so replays can never
+  duplicate or overwrite a record that was edited later (conflict-safe).
+* Header pill shows Online / Offline / n pending.
+
+## 6. Calculation rules
+
+* e1RM (Epley) only for 1–15 reps, top stage only, labelled *estimate*.
+* Working set = completed, not warm-up. Superset rounds count one set per exercise.
+* Volume = Σ weight × reps over all stages (bodyweight moves use session bodyweight + added load).
+* PRs (no PR on first exposure — that is the baseline):
+  * weight — heavier top stage than any previous working set
+  * reps — more reps at the *exact same* weight than ever before
+  * e1RM — higher estimate from a set of ≤12 reps
+  * volume — higher session volume **without** doing more sets than the previous best
+* Double progression: when every working set at the current weight reaches the top of the
+  rep range (for N consecutive sessions, default 1), suggest + increment (equipment based:
+  2.5 kg barbell/machine/cable, 2 kg dumbbell, 4 kg kettlebell). Accept / reject is stored.
+* Muscle volume: primary muscle = 1 direct set; each secondary = 0.5 indirect set; reported
+  separately.
+* Readiness: weighted score from the latest recovery check-in; labelled as an estimate,
+  not a diagnosis.
+
+## 7. Security
+
+* bcrypt (12 rounds) password hashes; JWT (HS256, `jose`) in an httpOnly, SameSite=Lax,
+  Secure (prod) cookie; `tokenVersion` revokes sessions on password change / "log out all".
+* Account lock for 15 min after 5 failed logins. Registration closes after the first
+  account unless `ALLOW_REGISTRATION=true` (personal app).
+* Mutations require a same-origin `Origin` header + JSON or multipart bodies.
+* Images are stored in GridFS and only served to their owner (`Cache-Control: private, no-cache`
+  with an ETag, so the browser re-checks the session before showing a cached copy).
+
+## 8. Wearables (future)
+
+`lib/integrations/wearables.js` lists the planned sources (Apple Health, Health Connect,
+Garmin, Fitbit), `normaliseDay()` maps a provider's daily export to one shape, and
+`mergeWearableDay()` only fills fields the athlete has not entered, storing device values
+under `RecoveryLog.device` so manual and imported data never overwrite each other.
+Nothing is connected yet; each provider needs its own OAuth app and sync job.
+
+## 9. Environment
+
+```
+MONGODB_URI=mongodb+srv://…            # Atlas in production
+AUTH_SECRET=<64 random hex chars>
+ALLOW_REGISTRATION=false
+```
+
+Local: `npm run db` (persistent local mongod on 27017) then `npm run dev`.

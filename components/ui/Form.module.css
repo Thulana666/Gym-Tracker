@@ -1,0 +1,152 @@
+.toggleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  padding: var(--s-2) 0;
+  cursor: pointer;
+}
+.toggleText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--fs-md);
+}
+.toggle {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  border: 1px solid var(--line-2);
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  justify-content: flex-start;
+  transition: background var(--dur-2);
+}
+.toggle.on {
+  background: var(--grad-brand);
+  border-color: transparent;
+  justify-content: flex-end;
+}
+.knob {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.seg {
+  position: relative;
+  display: inline-flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.seg::-webkit-scrollbar {
+  display: none;
+}
+.segBlock {
+  display: flex;
+  width: 100%;
+}
+.segBlock .segBtn {
+  flex: 1;
+}
+.segBtn {
+  position: relative;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color var(--dur-2);
+}
+.segBtn:hover {
+  color: var(--text-2);
+}
+.segActive,
+.segActive:hover {
+  color: var(--text);
+}
+.segSm .segBtn {
+  height: 30px;
+  padding: 0 12px;
+  font-size: var(--fs-xs);
+}
+.segPill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--surface-3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+.segLabel {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  padding: 3px;
+}
+.stepper button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface-3);
+}
+.stepper button:active {
+  transform: scale(0.92);
+}
+.stepper span {
+  min-width: 56px;
+  text-align: center;
+  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+}
+
+.rating {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ratingRow {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.ratingBtn {
+  height: 44px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-weight: 700;
+  color: var(--text-2);
+  transition: background var(--dur-2), border-color var(--dur-2), color var(--dur-2);
+}
+.ratingOn {
+  background: var(--orange-soft);
+  border-color: rgba(255, 90, 31, 0.55);
+  color: var(--text);
+}

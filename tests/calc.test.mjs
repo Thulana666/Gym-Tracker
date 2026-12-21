@@ -1,0 +1,120 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { epley, sessionTotals, exerciseSessionStats } from '../lib/calc/sets.js';
+import { computePRTimeline, checkSetPR, bumpBests } from '../lib/calc/prs.js';
+import { analyzeProgression } from '../lib/calc/overload.js';
+import { plannedTemplateId, modeAt } from '../lib/schedule.js';
+import { readiness } from '../lib/calc/recovery.js';
+import { muscleVolume } from '../lib/calc/analytics.js';
+import { addDays, startOfWeek, weekdayOf } from '../lib/dates.js';
+import { suggestTargets, macrosFor } from '../lib/calc/nutrition.js';
+
+const EX = { exerciseId: 'a', name: 'Incline Bench Press', primary: 'chest', secondary: ['shoulders', 'triceps'], equipment: 'barbell', loadType: 'weighted' };
+const set = (w, r, extra = {}) => ({ completed: true, isWarmup: false, parts: [{ stages: [{ weightKg: w, reps: r }] }], ...extra });
+const session = (id, dateKey, sets, ex = EX) => ({ _id: id, dateKey, entries: [{ exercises: [ex], sets }] });
+
+test('epley only for 1–15 reps', () => {
+  assert.equal(epley(100, 1), 100);
+  assert.equal(Math.round(epley(40, 10) * 10) / 10, 53.3);
+  assert.equal(epley(40, 20), null);
+  assert.equal(epley(0, 10), null);
+});
+
+test('totals ignore warm-ups and incomplete sets; dropsets add volume', () => {
+  const s = session('s', '2026-01-01', [
+    set(20, 10, { isWarmup: true }),
+    set(40, 10),
+    { completed: true, parts: [{ stages: [{ weightKg: 40, reps: 12 }, { weightKg: 30, reps: 8 }] }] },
+    set(40, 9, { completed: false }),
+  ]);
+  const t = sessionTotals(s);
+  assert.equal(t.workingSets, 2);
+  assert.equal(t.reps, 30);
+  assert.equal(t.volumeKg, 400 + 480 + 240);
+  const st = exerciseSessionStats(s, 'a');
+  assert.equal(st.topWeight, 40);
+  assert.equal(st.topReps, 12);
+});
+
+test('first exposure is a baseline, not a PR; rep PR needs the exact same weight', () => {
+  const sessions = [
+    session('1', '2026-01-01', [set(40, 8), set(40, 8)]),
+    session('2', '2026-01-08', [set(40, 10), set(40, 9)]),
+    session('3', '2026-01-15', [set(35, 15), set(35, 14)]),
+    session('4', '2026-01-22', [set(42.5, 6), set(40, 10)]),
+  ];
+  const { events } = computePRTimeline(sessions, 'a');
+  assert.ok(!events.some((e) => e.sessionId === '1'), 'no PR on first session');
+  assert.ok(events.some((e) => e.sessionId === '2' && e.type === 'reps' && e.value === 10));
+  assert.ok(!events.some((e) => e.sessionId === '3' && e.type === 'reps'), 'lighter weight never seen before is not a rep PR');
+  assert.ok(events.some((e) => e.sessionId === '4' && e.type === 'weight' && e.value === 42.5));
+});
+
+test('volume PR is invalid when more sets than ever were done', () => {
+  const sessions = [
+    session('1', '2026-01-01', [set(40, 10), set(40, 10)]),
+    session('2', '2026-01-08', [set(40, 10), set(40, 10), set(40, 10)]),
+  ];
+  const { events } = computePRTimeline(sessions, 'a');
+  assert.ok(!events.some((e) => e.type === 'volume'));
+});
+
+test('live PR preview fires once per new best', () => {
+  let bests = { hasHistory: true, maxWeight: 40, maxE1rm: 53.3, repBest: { '40.00': 10 } };
+  assert.deepEqual(checkSetPR(bests, { weightKg: 40, reps: 10, loadType: 'weighted' }), []);
+  const pr = checkSetPR(bests, { weightKg: 40, reps: 11, loadType: 'weighted' });
+  assert.equal(pr[0].type, 'reps');
+  bests = bumpBests(bests, { weightKg: 40, reps: 11, loadType: 'weighted' });
+  assert.deepEqual(checkSetPR(bests, { weightKg: 40, reps: 11, loadType: 'weighted' }), []);
+});
+
+test('double progression follows the 8–12 example', () => {
+  const opts = { repMin: 8, repMax: 12, increment: 2.5, targetSets: 3 };
+  const h = (id, reps) => ({ sessionId: id, dateKey: '2026-01-0' + id, sets: reps.map((r) => ({ weightKg: 30, reps: r })) });
+  assert.equal(analyzeProgression([h('1', [8, 8, 8])], opts).status, 'building');
+  assert.equal(analyzeProgression([h('1', [8, 8, 8]), h('2', [10, 10, 9])], opts).status, 'building');
+  const ready = analyzeProgression([h('1', [8, 8, 8]), h('2', [10, 10, 9]), h('3', [12, 12, 12])], opts);
+  assert.equal(ready.status, 'ready');
+  assert.equal(ready.suggestedWeight, 32.5);
+  const confirm = analyzeProgression([h('3', [12, 12, 12])], { ...opts, requiredSessions: 2 });
+  assert.equal(confirm.status, 'confirming');
+  const stalled = analyzeProgression([h('1', [10, 10, 9]), h('2', [10, 9, 9]), h('3', [10, 9, 9])], opts);
+  assert.equal(stalled.status, 'stalled');
+});
+
+test('schedule modes, vacation Friday rest and overrides', () => {
+  const program = {
+    schedules: {
+      university: { fri: 'upper', sat: null },
+      vacation: { fri: null, sat: 'chest' },
+    },
+  };
+  const profile = { scheduleMode: 'vacation', scheduleModeHistory: [{ mode: 'university', from: '2026-01-01' }, { mode: 'vacation', from: '2026-12-01' }] };
+  assert.equal(weekdayOf('2026-12-18'), 'fri');
+  assert.equal(plannedTemplateId('2026-12-18', program, profile), null);
+  assert.equal(plannedTemplateId('2026-11-20', program, profile), 'upper');
+  assert.equal(modeAt('2026-11-20', profile), 'university');
+  assert.equal(plannedTemplateId('2026-12-19', program, profile), 'chest');
+  assert.equal(plannedTemplateId('2026-12-18', program, profile, { '2026-12-18': 'chest' }), 'chest');
+});
+
+test('direct vs indirect muscle sets', () => {
+  const v = muscleVolume([session('1', '2026-01-01', [set(40, 10), set(40, 10)])]);
+  assert.equal(v.chest.direct, 2);
+  assert.equal(v.triceps.indirect, 1);
+  assert.equal(v.triceps.direct, 0);
+});
+
+test('dates', () => {
+  assert.equal(addDays('2026-12-31', 1), '2027-01-01');
+  assert.equal(startOfWeek('2026-12-20'), '2026-12-14');
+});
+
+test('readiness and nutrition estimates', () => {
+  assert.equal(readiness({ sleepHours: 8, sleepQuality: 5, soreness: 1, fatigue: 1, energy: 5, stress: 1 }).score, 100);
+  assert.ok(readiness({ sleepHours: 4, sleepQuality: 1, soreness: 5, fatigue: 5, energy: 1, stress: 5 }).score < 20);
+  const t = suggestTargets({ weightKg: 60, heightCm: 163, age: 22, sex: 'male' });
+  assert.ok(t.calories > 2000 && t.calories < 3200);
+  assert.equal(t.proteinG, 108);
+  assert.equal(macrosFor({ kcal: 165, protein: 31 }, 200).protein, 62);
+});

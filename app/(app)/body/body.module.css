@@ -1,0 +1,230 @@
+.tabsBar {
+  margin-bottom: 20px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.stats > * {
+  padding: 14px 16px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.entryList {
+  list-style: none;
+  display: grid;
+}
+.entryList li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 4px 0;
+  border-top: 1px solid var(--line);
+}
+.entryList li:first-child {
+  border-top: 0;
+}
+.entryDate {
+  flex: none;
+  width: 120px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+/* Measurements */
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+.details {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+}
+.details summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: var(--fs-sm);
+}
+.details[open] summary {
+  margin-bottom: 8px;
+}
+.details > p {
+  margin-bottom: 10px;
+}
+.linkBtn {
+  color: var(--text);
+  text-align: left;
+}
+.linkBtn:hover,
+.linkBtn[aria-pressed='true'] {
+  color: var(--orange);
+}
+
+/* Photos */
+.drop {
+  display: grid;
+  place-items: center;
+  min-height: 200px;
+  max-height: 360px;
+  overflow: hidden;
+  border: 1.5px dashed var(--line-2);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  color: var(--text-2);
+  cursor: pointer;
+}
+.drop:hover,
+.drop:focus-within {
+  border-color: var(--orange);
+}
+.drop img {
+  max-height: 360px;
+  width: 100%;
+  object-fit: contain;
+}
+.photoGrid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--dur-3) var(--ease-out);
+}
+.photo:hover img {
+  transform: scale(1.03);
+}
+.picked {
+  outline: 3px solid var(--orange);
+  outline-offset: 2px;
+}
+.photoMeta {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 18px 10px 8px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+  color: #fff;
+  font-size: 11px;
+  text-align: left;
+  line-height: 1.3;
+}
+.photoMeta b {
+  display: block;
+  font-size: 12px;
+}
+.full {
+  width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.side {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.side figure {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.side img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.slider {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  max-height: 65vh;
+  margin: 0 auto;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  touch-action: pan-y;
+}
+.slider img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sliderLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+}
+.sliderTag {
+  position: absolute;
+  top: 10px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 11px;
+  pointer-events: none;
+}
+.left {
+  left: 10px;
+}
+.right {
+  right: 10px;
+}
+.sliderRange {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: ew-resize;
+  margin: 0;
+}
+.sliderRange:focus-visible + * {
+  outline: 2px solid var(--orange);
+}
+
+@media (max-width: 900px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .formGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .photoGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .entryDate {
+    width: 92px;
+  }
+}

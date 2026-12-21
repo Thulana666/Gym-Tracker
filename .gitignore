@@ -1,0 +1,19 @@
+node_modules/
+.next/
+out/
+build/
+coverage/
+.env
+.env*.local
+.vercel
+*.log
+.DS_Store
+next-env.d.ts
+*.tsbuildinfo
+
+.vercel
+.env*
+!.env.example
+
+# local editor/agent tooling
+.claude/

@@ -1,0 +1,164 @@
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.streak {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 18px;
+  border-radius: var(--r-lg);
+  border: 1px solid rgba(255, 90, 31, 0.35);
+  background: linear-gradient(150deg, rgba(255, 90, 31, 0.16), transparent 70%), var(--surface);
+}
+.streak > svg {
+  color: var(--orange);
+  flex: none;
+  margin-top: 2px;
+}
+.streak > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.totals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.totals > * {
+  padding: 14px 16px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.challenges {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 24px;
+}
+.challenges li {
+  display: grid;
+  gap: 6px;
+}
+.track {
+  display: block;
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--orange);
+}
+.done .track span {
+  background: var(--green);
+}
+.grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.badge {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.medal {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--faint);
+}
+.badgeText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.unlocked.bronze .medal {
+  background: rgba(205, 127, 50, 0.18);
+  color: #e0995a;
+}
+.unlocked.silver .medal {
+  background: rgba(200, 206, 214, 0.16);
+  color: #d4d9df;
+}
+.unlocked.gold .medal {
+  background: rgba(255, 196, 0, 0.16);
+  color: #ffc93d;
+}
+.unlocked {
+  border-color: var(--line-2);
+}
+.fresh {
+  border-color: var(--orange);
+  box-shadow: 0 0 0 3px rgba(255, 90, 31, 0.15);
+}
+:global([data-theme='light']) .unlocked.silver .medal {
+  color: #7d8792;
+}
+:global([data-theme='light']) .unlocked.gold .medal {
+  color: #b88a00;
+}
+.timelineCard {
+  margin-top: 24px;
+}
+.timeline {
+  list-style: none;
+  display: grid;
+}
+.timeline li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+.timeline li:first-child {
+  border-top: 0;
+}
+.tlDate {
+  flex: none;
+  width: 56px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+@media (max-width: 900px) {
+  .top {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .totals,
+  .challenges {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .challenges {
+    grid-template-columns: 1fr;
+  }
+}

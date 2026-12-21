@@ -1,0 +1,44 @@
+.wrap {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.card {
+  width: min(460px, 100%);
+  display: grid;
+  gap: 14px;
+  padding: 28px;
+  border-radius: var(--r-xl);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.icon {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--surface-2);
+  color: var(--orange);
+}
+.card h1 {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+}
+.card p,
+.card li {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.card ul {
+  display: grid;
+  gap: 6px;
+  padding-left: 18px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}

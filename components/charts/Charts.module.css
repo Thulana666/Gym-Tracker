@@ -1,0 +1,110 @@
+.chart {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.chart > :last-child {
+  flex: 1;
+  min-height: 0;
+}
+.frame {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.frameHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.frameTitle {
+  font-size: var(--fs-md);
+  letter-spacing: -0.01em;
+}
+.viewToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+.viewToggle:hover,
+.viewToggle[aria-pressed='true'] {
+  color: var(--text);
+  border-color: var(--line-2);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 6px;
+  font-size: var(--fs-xs);
+  color: var(--chart-ink);
+}
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legendLine {
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+}
+.legendRect {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.tip {
+  min-width: 120px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--shadow-2);
+  font-size: var(--fs-xs);
+}
+.tipLabel {
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.tipRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.6;
+}
+.tipRow strong {
+  font-size: var(--fs-sm);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.tipKey {
+  width: 12px;
+  height: 2px;
+  border-radius: 2px;
+  flex: none;
+}
+.tipUnit,
+.tipName {
+  color: var(--muted);
+}
+.tipName {
+  margin-left: auto;
+  padding-left: 10px;
+}
+
+.legendDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}

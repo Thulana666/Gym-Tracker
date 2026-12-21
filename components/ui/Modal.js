@@ -1,0 +1,123 @@
+'use client';
+import { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, motion, useDragControls } from 'motion/react';
+import { X } from 'lucide-react';
+import styles from './Modal.module.css';
+import { Button } from './Button';
+
+function useLockScroll(open) {
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+}
+
+/**
+ * Frosted-glass dialog. On phones it becomes a bottom sheet (drag down to dismiss).
+ * Escape closes; focus moves into the dialog and returns afterwards.
+ */
+export function Modal({ open, onClose, title, children, footer, size = 'md', sheet = true, dismissible = true }) {
+  const id = useId();
+  const panel = useRef(null);
+  const lastFocus = useRef(null);
+  const drag = useDragControls();
+  const startDrag = (e) => sheet && dismissible && e.pointerType !== 'mouse' && drag.start(e);
+  useLockScroll(open);
+  useEffect(() => {
+    if (!open) return;
+    lastFocus.current = document.activeElement;
+    const t = setTimeout(() => {
+      const el = panel.current?.querySelector('[autofocus], input, select, textarea, button:not([data-close])');
+      (el || panel.current)?.focus?.();
+    }, 60);
+    const onKey = (e) => e.key === 'Escape' && dismissible && onClose?.();
+    window.addEventListener('keydown', onKey);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('keydown', onKey);
+      lastFocus.current?.focus?.();
+    };
+  }, [open, onClose, dismissible]);
+
+  if (typeof document === 'undefined') return null;
+  return createPortal(
+    <AnimatePresence>
+      {open && (
+        <div className={styles.root} role="presentation">
+          <motion.div
+            className={styles.backdrop}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => dismissible && onClose?.()}
+          />
+          <motion.div
+            ref={panel}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={title ? `${id}-t` : undefined}
+            tabIndex={-1}
+            className={`${styles.panel} ${styles[size]} ${sheet ? styles.sheet : ''}`}
+            initial={{ opacity: 0, y: 40, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 40, scale: 0.98 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+            drag={sheet && dismissible ? 'y' : false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.6 }}
+            dragListener={false}
+            dragControls={drag}
+            onDragEnd={(_, info) => info.offset.y > 120 && onClose?.()}
+          >
+            {sheet && <div className={styles.grabber} aria-hidden onPointerDown={startDrag} />}
+            {(title || dismissible) && (
+              <header className={styles.head} onPointerDown={startDrag}>
+                {title && (
+                  <h2 id={`${id}-t`} className={styles.title}>
+                    {title}
+                  </h2>
+                )}
+                {dismissible && (
+                  <button type="button" data-close className={styles.close} onClick={onClose} aria-label="Close">
+                    <X size={18} />
+                  </button>
+                )}
+              </header>
+            )}
+            <div className={styles.body}>{children}</div>
+            {footer && <footer className={styles.foot}>{footer}</footer>}
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>,
+    document.body
+  );
+}
+
+export function ConfirmDialog({ open, onClose, onConfirm, title = 'Are you sure?', message, confirmLabel = 'Confirm', danger, loading }) {
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={title}
+      size="sm"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} loading={loading}>
+            {confirmLabel}
+          </Button>
+        </>
+      }
+    >
+      {message && <p className="muted">{message}</p>}
+    </Modal>
+  );
+}

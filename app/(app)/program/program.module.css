@@ -1,0 +1,424 @@
+/* ---------- Overview ---------- */
+.modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.mode {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  text-align: left;
+  color: var(--text-2);
+  transition: border-color var(--dur-2), color var(--dur-2);
+}
+.mode:hover {
+  border-color: var(--line-2);
+  color: var(--text);
+}
+.mode > *:not(.modePill) {
+  position: relative;
+}
+.modeOn {
+  color: var(--text);
+  border-color: rgba(255, 90, 31, 0.5);
+}
+.modeOn > svg {
+  color: var(--orange);
+}
+.modePill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(255, 90, 31, 0.14), rgba(255, 48, 48, 0.05));
+}
+.modeText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.schedBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 78px;
+  padding: 10px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  cursor: pointer;
+  transition: border-color var(--dur-2);
+}
+.day:hover,
+.day:focus-within {
+  border-color: rgba(255, 90, 31, 0.45);
+}
+.weekActive .day:not(.rest) {
+  background: linear-gradient(160deg, rgba(255, 90, 31, 0.12), var(--surface) 70%);
+}
+.rest {
+  background: transparent;
+  border-style: dashed;
+}
+.dayName {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.dayValue {
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  line-height: 1.3;
+}
+.rest .dayValue {
+  color: var(--faint);
+}
+/* The native select covers the tile so the whole day is tappable. */
+.daySelect {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+}
+.templates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 12px;
+}
+.tpl {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tplMain {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.tplMain:hover .tplName {
+  color: var(--orange);
+}
+.tplName {
+  font-size: 1.15rem;
+  margin-bottom: 4px;
+  transition: color var(--dur-2);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+.tplActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.cardioIcon {
+  margin-right: auto;
+  color: var(--orange);
+}
+
+/* ---------- Template editor ---------- */
+.metaGrid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 12px;
+}
+.blocks {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.block {
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 12px 14px 14px 8px;
+  display: flex;
+  gap: 6px;
+}
+.blockSuperset {
+  border-left: 3px solid var(--blue, #338ced);
+}
+.grip {
+  width: 28px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: var(--faint);
+}
+.gripHandle {
+  width: 28px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  cursor: grab;
+  touch-action: none;
+}
+.gripHandle:active {
+  cursor: grabbing;
+  color: var(--text);
+}
+.moveBtn {
+  width: 28px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+}
+.moveBtn:hover:not(:disabled) {
+  background: var(--glass-highlight);
+  color: var(--text);
+}
+.moveBtn:disabled {
+  opacity: 0.3;
+}
+.blockBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.blockHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.blockNum {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.sectionInput {
+  height: 30px;
+  max-width: 180px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.sectionInput:hover,
+.sectionInput:focus {
+  border-color: var(--line-2);
+  outline: none;
+  color: var(--text);
+}
+.slot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: var(--r-md);
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+}
+.slotHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.slotLetter {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--surface-3);
+  font-size: 11px;
+  font-weight: 700;
+}
+.slotName {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1rem;
+}
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 4px 0 10px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-2);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.optionOn {
+  border-color: rgba(255, 90, 31, 0.55);
+  background: var(--orange-soft);
+  color: var(--text);
+}
+.optionPick {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.optionX {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--muted);
+}
+.optionX:hover {
+  background: var(--glass-highlight);
+  color: #ff7676;
+}
+.optionAdd {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--r-pill);
+  border: 1px dashed var(--line-2);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.optionAdd:hover {
+  color: var(--text);
+  border-color: rgba(255, 90, 31, 0.45);
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.4fr);
+  gap: 8px;
+  align-items: end;
+}
+.fieldBox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fieldBox > span {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.mini {
+  height: 38px;
+  width: 100%;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: var(--bg-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+select.mini {
+  font-family: inherit;
+  font-size: var(--fs-xs);
+}
+.mini:focus {
+  outline: none;
+  border-color: var(--orange);
+}
+.err {
+  border-color: #ff5a5a;
+}
+.blockNotes {
+  height: 36px;
+  width: 100%;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+.blockNotes:focus {
+  outline: none;
+  border-color: var(--line-2);
+}
+.blockFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.saveBar {
+  position: sticky;
+  bottom: calc(12px + var(--safe-bottom));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 16px;
+  border-radius: var(--r-lg);
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 90, 31, 0.35);
+  box-shadow: var(--shadow-3);
+}
+
+@media (max-width: 900px) {
+  .week {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fields > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 760px) {
+  .modes,
+  .metaGrid {
+    grid-template-columns: 1fr;
+  }
+  .saveBar {
+    bottom: calc(84px + var(--safe-bottom));
+  }
+}
+@media (max-width: 480px) {
+  .week {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

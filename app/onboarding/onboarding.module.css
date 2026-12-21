@@ -1,0 +1,108 @@
+.wrap {
+  min-height: 100dvh;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: max(40px, var(--safe-top)) 20px 48px;
+}
+.head {
+  margin-bottom: 20px;
+}
+.title {
+  font-size: clamp(1.9rem, 5vw, 2.6rem);
+  letter-spacing: -0.035em;
+  margin: 6px 0 16px;
+}
+.progress {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.progress span {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--surface-3);
+  transition: background var(--dur-3);
+}
+.progress .on {
+  background: var(--grad-brand);
+}
+.card {
+  padding: 24px;
+  border-radius: var(--r-xl);
+  overflow: hidden;
+}
+.card :global(.form-grid) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.mode {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  padding: 16px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  transition: border-color var(--dur-2), background var(--dur-2);
+}
+.mode:hover {
+  border-color: var(--line-2);
+}
+.modeOn {
+  background: var(--orange-soft);
+  border-color: rgba(255, 90, 31, 0.45);
+}
+.modeCheck {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--orange);
+  color: #fff;
+}
+.rangeRow {
+  display: grid;
+  grid-template-columns: 1fr 72px auto 72px auto;
+  align-items: center;
+  gap: 10px;
+}
+.rangeRow :global(.field) {
+  gap: 0;
+}
+.rangeRow :global(.input) {
+  text-align: center;
+}
+@media (max-width: 560px) {
+  .card :global(.form-grid) {
+    grid-template-columns: 1fr;
+  }
+  .modes {
+    grid-template-columns: 1fr;
+  }
+  .card {
+    padding: 18px;
+  }
+  .rangeRow {
+    grid-template-columns: 1fr 60px auto 60px;
+  }
+  .rangeRow > span:last-child {
+    display: none;
+  }
+}
