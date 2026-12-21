@@ -6,7 +6,7 @@ const ProfileSchema = new Schema(
   {
     user: { type: ObjectId, ref: 'User', required: true, unique: true },
     name: { type: String, default: 'Thulana De Silva', maxlength: 80, trim: true },
-    brand: { type: String, default: 'THULANA_666', maxlength: 40 },
+    brand: { type: String, default: '666 Fitness', maxlength: 40 },
     avatarFileId: { type: ObjectId },
     age: { type: Number, min: 10, max: 100 },
     sex: { type: String, enum: ['male', 'female', 'unspecified'], default: 'unspecified' },

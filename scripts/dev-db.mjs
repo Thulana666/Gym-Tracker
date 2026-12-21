@@ -14,7 +14,7 @@ const server = await MongoMemoryServer.create({
   instance: { port, dbPath, storageEngine: 'wiredTiger', ip: '127.0.0.1' },
 });
 
-console.log(`\nTHULANA_666 local MongoDB running`);
+console.log(`\n666 Fitness local MongoDB running`);
 console.log(`  URI:     ${server.getUri()}thulana666`);
 console.log(`  Data in: ${dbPath}`);
 console.log(`Press Ctrl+C to stop.\n`);

@@ -156,11 +156,9 @@ function Sidebar({ collapsed, onToggle, pathname, profile }) {
   return (
     <aside className={cx(styles.sidebar, 'glass')} aria-label="Main navigation">
       <Link href="/dashboard" className={styles.brand}>
-        <span className={styles.mark} aria-hidden>
-          666
-        </span>
+        <img className={styles.mark} src="/icons/mark-96.webp" alt="" width={36} height={36} />
         <span className={styles.brandText}>
-          <strong>{profile?.brand || 'THULANA_666'}</strong>
+          <strong>{profile?.brand || '666 Fitness'}</strong>
           <span>Performance system</span>
         </span>
       </Link>
@@ -263,10 +261,8 @@ function Shell({ children }) {
       <div className={styles.main}>
         <header className={styles.topbar}>
           <Link href="/dashboard" className={styles.mobileBrand}>
-            <span className={styles.mark} aria-hidden>
-              666
-            </span>
-            <strong>{profile?.brand || 'THULANA_666'}</strong>
+            <img className={styles.mark} src="/icons/mark-96.webp" alt="" width={30} height={30} />
+            <strong>{profile?.brand || '666 Fitness'}</strong>
           </Link>
           <div className={styles.topActions}>
             <SyncStatus />

@@ -1,4 +1,4 @@
-// Default THULANA_666 programme. Exercises are referenced by library key and resolved to
+// Default 666 Fitness programme. Exercises are referenced by library key and resolved to
 // the user's own exercise ids when seeded. `slots` = one entry per exercise in the block;
 // each slot lists selectable options, the first being the recommended default.
 

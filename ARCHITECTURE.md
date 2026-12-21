@@ -1,4 +1,4 @@
-# THULANA_666 — Architecture
+# 666 Fitness — Architecture
 
 Personal bodybuilding performance system. Next.js 16 (App Router, JavaScript), React 19,
 MongoDB + Mongoose 9, Motion 15, Recharts 3, Lucide icons, plain CSS + CSS Modules.
@@ -21,7 +21,6 @@ MongoDB + Mongoose 9, Motion 15, Recharts 3, Lucide icons, plain CSS + CSS Modul
 app/
   layout.js                 fonts, theme bootstrap, providers
   manifest.js               PWA manifest
-  icons/…/route.js          PNG icons generated with next/og at build time
   offline/page.js           offline fallback
   (auth)/login, register    public pages
   onboarding/page.js        first-run profile + programme setup
@@ -47,6 +46,8 @@ lib/integrations/           wearable import contract (not connected yet)
 models/                     Mongoose schemas
 data/                       seed data: exercises, default programme, foods, achievements
 public/sw.js                service worker
+public/icons/               app icons and in-app logo, built from assets/brand/logo-source.webp
+scripts/build-icons.mjs     `npm run icons`: regenerates public/icons from the logo
 proxy.js                    auth gate for pages (Next 16 "proxy", formerly middleware)
 scripts/dev-db.mjs          local MongoDB for development (real mongod, persistent dbPath)
 ```

@@ -1,5 +1,6 @@
 import { route } from '@/lib/api';
 import { HttpError } from '@/lib/errors';
+import { BACKUP_APP_ID } from '@/lib/constants';
 import * as M from '@/models';
 
 const BACKUP = [
@@ -65,7 +66,7 @@ async function simpleCsv(Model, userId, fields) {
 export const GET = route(async ({ user, url, today }) => {
   const format = url.searchParams.get('format') || 'json';
   if (format === 'json') {
-    const data = { app: 'THULANA_666', version: 1, exportedAt: new Date().toISOString(), email: user.email, collections: {} };
+    const data = { app: BACKUP_APP_ID, version: 1, exportedAt: new Date().toISOString(), email: user.email, collections: {} };
     for (const [name, Model] of BACKUP) {
       const filter = name === 'foods' ? { user: user._id } : { user: user._id };
       data.collections[name] = await Model.find(filter).lean();
@@ -73,7 +74,7 @@ export const GET = route(async ({ user, url, today }) => {
     return new Response(JSON.stringify(data, null, 1), {
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
-        'Content-Disposition': `attachment; filename="thulana666-backup-${today}.json"`,
+        'Content-Disposition': `attachment; filename="666-fitness-backup-${today}.json"`,
         'Cache-Control': 'no-store',
       },
     });
@@ -91,7 +92,7 @@ export const GET = route(async ({ user, url, today }) => {
   return new Response(csv, {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': `attachment; filename="thulana666-${type}-${today}.csv"`,
+      'Content-Disposition': `attachment; filename="666-fitness-${type}-${today}.csv"`,
       'Cache-Control': 'no-store',
     },
   });

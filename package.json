@@ -1,14 +1,15 @@
 {
-  "name": "thulana-666",
+  "name": "666-fitness",
   "version": "1.0.0",
   "private": true,
-  "description": "THULANA_666 — Bodybuilding Performance System",
+  "description": "666 Fitness — bodybuilding and fitness tracker",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
     "db": "node scripts/dev-db.mjs",
+    "icons": "node scripts/build-icons.mjs",
     "test": "node --test \"tests/**/*.test.mjs\""
   },
   "engines": {
@@ -29,6 +30,7 @@
   "devDependencies": {
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
-    "mongodb-memory-server": "^12.1.0"
+    "mongodb-memory-server": "^12.1.0",
+    "sharp": "^0.35.6"
   }
 }

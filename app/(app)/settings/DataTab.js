@@ -9,6 +9,7 @@ import { useProfile } from '@/components/app/ProfileContext';
 import { post } from '@/lib/client/api';
 import { clearApiCache, invalidate } from '@/lib/client/useApi';
 import { outboxItems, subscribeOutbox, flushOutbox } from '@/lib/client/outbox';
+import { BACKUP_APP_IDS } from '@/lib/constants';
 import styles from './settings.module.css';
 
 const CSVS = [
@@ -52,7 +53,7 @@ export default function DataTab() {
     try {
       if (f.size > 50 * 1024 * 1024) throw new Error('That file is larger than 50 MB.');
       const data = JSON.parse(await f.text());
-      if (data?.app !== 'THULANA_666' || typeof data.collections !== 'object') throw new Error('This is not a THULANA_666 backup file.');
+      if (!BACKUP_APP_IDS.includes(data?.app) || typeof data.collections !== 'object') throw new Error('This is not a 666 Fitness backup file.');
       const counts = Object.entries(data.collections)
         .filter(([k, v]) => Array.isArray(v) && v.length && k !== 'photos' && NAMES[k])
         .map(([k, v]) => `${v.length} ${NAMES[k][v.length === 1 ? 0 : 1]}`);

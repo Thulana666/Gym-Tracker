@@ -10,13 +10,16 @@ const grotesk = Space_Grotesk({ subsets: ['latin'], variable: '--font-grotesk', 
 const mono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono', display: 'swap' });
 
 export const metadata = {
-  title: { default: 'THULANA_666', template: '%s · THULANA_666' },
+  title: { default: '666 Fitness', template: '%s · 666 Fitness' },
   description: 'Bodybuilding performance system: workout logging, progressive overload, physique and nutrition tracking.',
-  applicationName: 'THULANA_666',
-  appleWebApp: { capable: true, title: 'THULANA_666', statusBarStyle: 'black-translucent' },
+  applicationName: '666 Fitness',
+  appleWebApp: { capable: true, title: '666 Fitness', statusBarStyle: 'black-translucent' },
   formatDetection: { telephone: false },
   icons: {
-    icon: [{ url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+    icon: [
+      { url: '/icons/favicon-32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
     apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180' }],
   },
 };

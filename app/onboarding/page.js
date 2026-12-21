@@ -26,7 +26,7 @@ export default function Onboarding() {
   const [errors, setErrors] = useState({});
   const [f, setF] = useState({
     name: 'Thulana De Silva',
-    brand: 'THULANA_666',
+    brand: '666 Fitness',
     age: '',
     sex: 'unspecified',
     heightCm: '163',
@@ -123,7 +123,7 @@ export default function Onboarding() {
     try {
       const profile = {
         name: f.name.trim(),
-        brand: f.brand.trim() || 'THULANA_666',
+        brand: f.brand.trim() || '666 Fitness',
         sex: f.sex,
         heightCm: Number(f.heightCm),
         units: f.units,

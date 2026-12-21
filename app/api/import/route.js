@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { route, readJson } from '@/lib/api';
 import { HttpError } from '@/lib/errors';
+import { BACKUP_APP_IDS } from '@/lib/constants';
 import { rebuildPRs, exerciseIdsOf } from '@/lib/services/workouts';
 import * as M from '@/models';
 
@@ -29,7 +30,7 @@ const MAP = {
  */
 export const POST = route(async ({ req, user }) => {
   const data = await readJson(req);
-  if (data?.app !== 'THULANA_666' || typeof data.collections !== 'object') throw new HttpError(400, 'This is not a THULANA_666 backup file.');
+  if (!BACKUP_APP_IDS.includes(data?.app) || typeof data.collections !== 'object') throw new HttpError(400, 'This is not a 666 Fitness backup file.');
   const counts = {};
   const uid = new mongoose.Types.ObjectId(String(user._id));
   for (const [name, Model] of Object.entries(MAP)) {

@@ -4,10 +4,9 @@ export default function AuthHero() {
   return (
     <div className={styles.hero}>
       <div>
-        <div className={styles.word}>
-          THULANA
-          <span>_666</span>
-        </div>
+        <h1 className={styles.logo}>
+          <img src="/icons/logo-384.webp" alt="666 Fitness" width={192} height={192} />
+        </h1>
         <p className={styles.tag}>Bodybuilding performance system</p>
       </div>
       <ul className={styles.facts}>

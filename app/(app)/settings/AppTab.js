@@ -148,8 +148,8 @@ export default function AppTab() {
               onClick={async () => {
                 const reg = await navigator.serviceWorker?.getRegistration();
                 const opts = { body: 'This is what a finished rest timer looks like.', tag: 't666-test', icon: '/icons/icon-192.png' };
-                if (reg) reg.showNotification('THULANA_666', opts);
-                else new Notification('THULANA_666', opts);
+                if (reg) reg.showNotification('666 Fitness', opts);
+                else new Notification('666 Fitness', opts);
               }}
             >
               Send a test notification

@@ -352,7 +352,7 @@ export default function ProgramPage() {
         loading={busy}
         danger
         title="Restore the default programme?"
-        message="Your sessions and both weekly schedules are replaced with the original THULANA_666 split. Logged workouts, records and custom exercises are not affected."
+        message="Your sessions and both weekly schedules are replaced with the original 666 Fitness split. Logged workouts, records and custom exercises are not affected."
         confirmLabel="Restore default"
       />
       <Modal

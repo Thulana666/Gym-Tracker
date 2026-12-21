@@ -43,7 +43,7 @@ const WeekSchema = new Schema(
 const ProgramSchema = new Schema(
   {
     user: { type: ObjectId, ref: 'User', required: true, index: true },
-    name: { type: String, default: 'THULANA_666 Hypertrophy Programme', maxlength: 80 },
+    name: { type: String, default: '666 Fitness Hypertrophy Programme', maxlength: 80 },
     isActive: { type: Boolean, default: true },
     templates: [TemplateSchema],
     schedules: {

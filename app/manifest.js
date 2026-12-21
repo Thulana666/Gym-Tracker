@@ -1,8 +1,8 @@
 export default function manifest() {
   return {
     id: '/',
-    name: 'THULANA_666',
-    short_name: 'T666',
+    name: '666 Fitness',
+    short_name: '666 Fitness',
     description: 'Bodybuilding performance system: workout logging, progressive overload, physique and nutrition tracking.',
     start_url: '/dashboard',
     scope: '/',

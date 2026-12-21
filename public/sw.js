@@ -1,14 +1,14 @@
-/* THULANA_666 service worker.
+/* 666 Fitness service worker.
  * - App pages: network first, falling back to the last cached copy, then /offline.
  * - Hashed build assets (/_next/static): cache first; they never change.
  * - /api/* is never cached here. The app keeps its own offline copy of data in
  *   localStorage and queues changes in an outbox, so private data is not stored in
  *   shared HTTP caches and photos always re-check authentication.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = `t666-shell-${VERSION}`;
 const STATIC = `t666-static-${VERSION}`;
-const PRECACHE = ['/offline', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
+const PRECACHE = ['/offline', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/favicon-32.png', '/icons/mark-96.webp'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(SHELL).then((c) => c.addAll(PRECACHE)));

@@ -21,19 +21,14 @@
   background: radial-gradient(closest-side, rgba(255, 90, 31, 0.22), transparent 70%);
   pointer-events: none;
 }
-.word {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(2.6rem, 6.2vw, 5.4rem);
-  line-height: 0.92;
-  letter-spacing: -0.045em;
+.logo {
+  margin: 0;
+  line-height: 0;
 }
-.word span {
+.logo img {
   display: block;
-  background: var(--grad-brand);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  width: clamp(140px, 16vw, 208px);
+  height: auto;
 }
 .tag {
   margin-top: 18px;
@@ -122,6 +117,17 @@
   }
   .hero::after {
     display: none;
+  }
+  .hero > div:first-child {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .logo img {
+    width: 72px;
+  }
+  .tag {
+    margin-top: 0;
   }
   .facts {
     display: none;
