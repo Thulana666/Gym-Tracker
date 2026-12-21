@@ -45,6 +45,7 @@ lib/client/                 browser-only helpers (api client, data cache, outbox
 lib/integrations/           wearable import contract (not connected yet)
 models/                     Mongoose schemas
 data/                       seed data: exercises, default programme, foods, achievements
+data/poya.js                Poya days (gym closed, so rest days); add each year once it is gazetted
 public/sw.js                service worker (caching, push, lock-screen card)
 public/sw-lock.js           rules for the lock-screen card, loaded by sw.js and by the tests
 public/icons/               app icons and in-app logo, built from assets/brand/logo-source.webp

@@ -44,6 +44,9 @@
 .legendDot.none {
   background: var(--surface-3);
 }
+.legendDot.closed {
+  background: var(--blue);
+}
 .legendDot.planned {
   background: transparent;
   border: 1.5px dashed var(--muted);
@@ -131,6 +134,11 @@
 }
 .cell.rest .label {
   color: var(--faint);
+}
+.cell.closed,
+.weekDay.closed {
+  background: color-mix(in srgb, var(--blue) 24%, transparent);
+  border-color: color-mix(in srgb, var(--blue) 65%, transparent);
 }
 .cell.planned,
 .weekDay.planned {

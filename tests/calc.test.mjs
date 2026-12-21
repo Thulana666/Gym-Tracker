@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { epley, sessionTotals, exerciseSessionStats } from '../lib/calc/sets.js';
 import { computePRTimeline, checkSetPR, bumpBests } from '../lib/calc/prs.js';
 import { analyzeProgression } from '../lib/calc/overload.js';
-import { plannedTemplateId, modeAt } from '../lib/schedule.js';
+import { plannedTemplateId, modeAt, gymClosed } from '../lib/schedule.js';
+import { POYA_DAYS, POYA_THROUGH } from '../data/poya.js';
 import { readiness } from '../lib/calc/recovery.js';
 import { muscleVolume } from '../lib/calc/analytics.js';
 import { addDays, startOfWeek, weekdayOf } from '../lib/dates.js';
@@ -96,6 +97,30 @@ test('schedule modes, vacation Friday rest and overrides', () => {
   assert.equal(modeAt('2026-11-20', profile), 'university');
   assert.equal(plannedTemplateId('2026-12-19', program, profile), 'chest');
   assert.equal(plannedTemplateId('2026-12-18', program, profile, { '2026-12-18': 'chest' }), 'chest');
+});
+
+test('Poya days are rest days unless a session is put there by hand', () => {
+  const daily = Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, 'push']));
+  const program = { schedules: { university: daily, vacation: daily } };
+  const profile = { scheduleMode: 'university' };
+  assert.equal(gymClosed('2026-12-23'), 'Unduvap Poya');
+  assert.equal(gymClosed('2026-12-24'), null);
+  assert.equal(gymClosed(''), null);
+  assert.equal(plannedTemplateId('2026-12-22', program, profile), 'push');
+  assert.equal(plannedTemplateId('2026-12-23', program, profile), null);
+  assert.equal(plannedTemplateId('2026-12-23', program, profile, { '2026-12-23': 'legs' }), 'legs');
+});
+
+test('the Poya list has no gaps or typos: one every lunar month up to its stated end', () => {
+  const keys = Object.keys(POYA_DAYS);
+  assert.deepEqual(keys, [...keys].sort());
+  assert.equal(keys.filter((k) => k.startsWith('2026')).length, 13);
+  assert.equal(keys.filter((k) => k.startsWith('2027')).length, 12);
+  for (let i = 1; i < keys.length; i++) {
+    const gap = (Date.parse(keys[i]) - Date.parse(keys[i - 1])) / 86400000;
+    assert.ok(gap === 29 || gap === 30, `${keys[i - 1]} to ${keys[i]}: ${gap} days`);
+  }
+  assert.ok((Date.parse(POYA_THROUGH) - Date.parse(keys.at(-1))) / 86400000 < 29);
 });
 
 test('direct vs indirect muscle sets', () => {

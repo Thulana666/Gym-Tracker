@@ -89,13 +89,14 @@ function WeekStrip({ week, today }) {
     <ol className={styles.week} aria-label="This week">
       {week.map((day) => {
         const state = day.pr ? 'pr' : day.done ? 'done' : !day.planned ? 'rest' : day.dateKey < today ? 'missed' : 'planned';
+        const restName = day.closed ? `Gym closed, ${day.closed}` : 'Rest';
         const label = { pr: 'Completed with a PR', done: 'Completed', rest: 'Rest day', missed: 'Not logged', planned: 'Planned' }[state];
         return (
-          <li key={day.dateKey} className={`${styles.day} ${styles[state]} ${day.dateKey === today ? styles.isToday : ''}`} title={`${fmtDate(day.dateKey, { weekday: 'long', day: 'numeric', month: 'short' })}: ${day.planned || 'Rest'} · ${label}`}>
+          <li key={day.dateKey} className={`${styles.day} ${styles[state]} ${day.dateKey === today ? styles.isToday : ''}`} title={`${fmtDate(day.dateKey, { weekday: 'long', day: 'numeric', month: 'short' })}: ${day.planned || restName} · ${label}`}>
             <span className={styles.dayName}>{fmtDate(day.dateKey, { weekday: 'narrow' })}</span>
             <span className={styles.dayDot}>{day.done ? <CheckDraw size={12} strokeWidth={3.5} /> : null}</span>
             <span className="sr-only">
-              {day.planned || 'Rest'}, {label}
+              {day.planned || restName}, {label}
             </span>
           </li>
         );
@@ -138,8 +139,8 @@ function TodayCard({ d }) {
   if (!t) {
     return (
       <Card hero className={styles.today}>
-        <span className="eyebrow">Today · rest day</span>
-        <h2 className={styles.todayTitle}>{d.profile.scheduleMode === 'university' ? 'University day, no training planned' : 'Complete rest'}</h2>
+        <span className="eyebrow">Today · {d.todayClosed ? 'gym closed' : 'rest day'}</span>
+        <h2 className={styles.todayTitle}>{d.todayClosed ? `${d.todayClosed}, a rest day` : d.profile.scheduleMode === 'university' ? 'University day, no training planned' : 'Complete rest'}</h2>
         <p className="muted small" style={{ maxWidth: 520 }}>
           Muscle is built between sessions. Eat to your targets, get your sleep in, and keep moving lightly if you feel like it.
         </p>

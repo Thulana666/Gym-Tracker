@@ -1,7 +1,7 @@
 import { route } from '@/lib/api';
 import { KEY_LIFTS, MUSCLE_KEYS } from '@/lib/constants';
 import { addDays, startOfWeek, rangeKeys, diffDays } from '@/lib/dates';
-import { plannedTemplateId, findTemplate, estimateMinutes, plannedSets, exerciseCount } from '@/lib/schedule';
+import { plannedTemplateId, findTemplate, estimateMinutes, plannedSets, exerciseCount, gymClosed } from '@/lib/schedule';
 import { summarize } from '@/lib/calc/analytics';
 import { readiness } from '@/lib/calc/recovery';
 import { getActiveProgram } from '@/lib/seed';
@@ -60,7 +60,7 @@ export const GET = route(async ({ user, today }) => {
     const tid = plannedTemplateId(d, program, profile, overrides);
     const tt = findTemplate(program, tid);
     const done = weekSessions.filter((s) => s.dateKey === d);
-    return { dateKey: d, planned: tt ? tt.name : null, done: done.length > 0, pr: done.some((s) => s.prCount > 0) };
+    return { dateKey: d, planned: tt ? tt.name : null, closed: gymClosed(d), done: done.length > 0, pr: done.some((s) => s.prCount > 0) };
   });
   const plannedThisWeek = week.filter((d) => d.planned).length;
   const sum = summarize(weekSessions);
@@ -124,6 +124,7 @@ export const GET = route(async ({ user, today }) => {
       programName: program.name,
     },
     todayPlan,
+    todayClosed: gymClosed(today),
     doneToday: doneToday.map((s) => ({ _id: s._id, templateName: s.templateName, totals: s.totals, durationSec: s.durationSec })),
     week,
     weekly: {

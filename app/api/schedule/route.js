@@ -4,7 +4,7 @@ import { HttpError } from '@/lib/errors';
 import { getActiveProgram } from '@/lib/seed';
 import { overridesMap } from '@/lib/services/program';
 import { loadProfile } from '@/lib/services/account';
-import { plannedTemplateId, findTemplate, modeAt } from '@/lib/schedule';
+import { plannedTemplateId, findTemplate, modeAt, gymClosed } from '@/lib/schedule';
 import { rangeKeys, addDays } from '@/lib/dates';
 import ScheduleOverride from '@/models/ScheduleOverride';
 import WorkoutSession from '@/models/WorkoutSession';
@@ -37,7 +37,8 @@ export const GET = route(async ({ user, url, today }) => {
     const tid = plannedTemplateId(d, program, profile, overrides);
     const t = findTemplate(program, tid);
     const done = byDay.get(d) || [];
-    let status = 'rest';
+    const closed = gymClosed(d);
+    let status = closed ? 'closed' : 'rest';
     if (done.length) status = done.some((s) => s.prCount > 0) ? 'pr' : 'completed';
     else if (t && d < today && d >= accountStart) status = 'missed';
     else if (t) status = d < accountStart ? 'none' : 'planned';
@@ -45,6 +46,7 @@ export const GET = route(async ({ user, url, today }) => {
       dateKey: d,
       mode: modeAt(d, profile),
       planned: t ? { id: String(t._id), name: t.name } : null,
+      closed,
       overridden: Object.prototype.hasOwnProperty.call(overrides, d),
       sessions: done,
       status,

@@ -12,10 +12,12 @@ import { post, api } from '@/lib/client/api';
 import { useUnits } from '@/components/app/ProfileContext';
 import { todayKey, startOfMonth, startOfWeek, addDays, addMonths, parseKey, fmtDate, fmtDuration, daysInMonth } from '@/lib/dates';
 import { kgToDisplay, fmtNumber } from '@/lib/units';
+import { gymClosed } from '@/lib/schedule';
+import { POYA_THROUGH } from '@/data/poya';
 import styles from './history.module.css';
 
 const WEEK_HEAD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const STATUS_LABEL = { completed: 'Completed', pr: 'Completed with a record', missed: 'Missed', rest: 'Rest', planned: 'Planned', none: 'Before you started' };
+const STATUS_LABEL = { completed: 'Completed', pr: 'Completed with a record', missed: 'Missed', rest: 'Rest', closed: 'Gym closed', planned: 'Planned', none: 'Before you started' };
 
 function useRange(view, anchor) {
   return useMemo(() => {
@@ -65,6 +67,12 @@ function DaySheet({ day, today, templates, onClose, onChanged }) {
           {day.overridden && <span className="badge">Changed for this day</span>}
         </div>
 
+        {day.closed && !day.sessions.length && (
+          <p className="small">
+            <b>{day.closed}.</b> {day.planned ? 'The gym is closed, but you put a session on this day.' : 'The gym is closed, so this is a rest day.'}
+          </p>
+        )}
+
         {day.sessions.map((s) => (
           <Link key={s._id} href={`/workout/${s._id}`} className={styles.sessionRow}>
             <div className="grow">
@@ -112,6 +120,11 @@ function DaySheet({ day, today, templates, onClose, onChanged }) {
                   Move
                 </Button>
               </div>
+            )}
+            {gymClosed(moveTo) && (
+              <p className="xs" style={{ color: 'var(--amber)' }}>
+                The gym is closed that day ({gymClosed(moveTo)}).
+              </p>
             )}
             {(future || day.status === 'missed') && (
               <div className={styles.actionRow}>
@@ -206,6 +219,7 @@ export default function HistoryPage() {
           ['pr', 'Record set'],
           ['missed', 'Missed'],
           ['rest', 'Rest'],
+          ['closed', 'Gym closed'],
           ['planned', 'Planned'],
         ].map(([k, l]) => (
           <span key={k}>
@@ -215,6 +229,11 @@ export default function HistoryPage() {
           </span>
         ))}
       </div>
+      {to > POYA_THROUGH && (
+        <p className="xs muted" style={{ marginBottom: 14 }}>
+          Poya days after {fmtDate(POYA_THROUGH, { month: 'long', year: 'numeric' })} are not in the calendar yet. Sri Lanka announces them a year at a time.
+        </p>
+      )}
 
       {cal.error && !cal.data ? (
         <ErrorState error={cal.error} onRetry={cal.reload} />
@@ -240,11 +259,11 @@ export default function HistoryPage() {
                     role="gridcell"
                     className={`${styles.cell} ${styles[d.status]} ${out ? styles.out : ''} ${d.dateKey === today ? styles.today : ''}`}
                     onClick={() => setOpen(d)}
-                    aria-label={`${fmtDate(d.dateKey, { weekday: 'long', day: 'numeric', month: 'long' })}: ${STATUS_LABEL[d.status]}${d.planned ? `, ${d.planned.name}` : ''}`}
+                    aria-label={`${fmtDate(d.dateKey, { weekday: 'long', day: 'numeric', month: 'long' })}: ${STATUS_LABEL[d.status]}${d.planned ? `, ${d.planned.name}` : d.closed ? `, ${d.closed}` : ''}`}
                   >
                     <span className={styles.num}>{Number(d.dateKey.slice(8))}</span>
                     {d.status === 'pr' && <Trophy size={12} className={styles.trophy} aria-hidden />}
-                    <span className={styles.label}>{d.sessions[0]?.templateName || d.planned?.name || ''}</span>
+                    <span className={styles.label}>{d.sessions[0]?.templateName || d.planned?.name || (d.closed ? 'Gym closed' : '')}</span>
                   </button>
                 );
               })}
@@ -275,7 +294,7 @@ export default function HistoryPage() {
                   )}
                 </span>
               ))}
-              {!d.sessions.length && d.planned && <span className="small">{d.planned.name}</span>}
+              {!d.sessions.length && (d.planned || d.closed) && <span className="small">{d.planned?.name || d.closed}</span>}
             </button>
           ))}
         </div>

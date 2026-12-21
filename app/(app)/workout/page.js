@@ -156,7 +156,7 @@ export default function WorkoutHub() {
               </>
             ) : (
               <>
-                <h2 className={styles.bigTitle}>Rest day</h2>
+                <h2 className={styles.bigTitle}>{d.todayClosed ? `Gym closed: ${d.todayClosed}` : 'Rest day'}</h2>
                 <p className="small muted">Nothing is planned today. If you want to train anyway, pick any session below.</p>
               </>
             )}
