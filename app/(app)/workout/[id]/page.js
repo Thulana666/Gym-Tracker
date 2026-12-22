@@ -2,7 +2,7 @@
 import { use, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Pencil, Copy, Repeat, Trash2, Trophy, Plus, X, Save, ChevronLeft, HeartPulse, StickyNote } from 'lucide-react';
+import { Pencil, Copy, Repeat, Trash2, Trophy, Plus, X, Save, ChevronLeft, HeartPulse, StickyNote, ArrowLeftRight } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Modal, ConfirmDialog } from '@/components/ui/Modal';
@@ -12,10 +12,12 @@ import { useToast } from '@/components/ui/Toast';
 import { useApi, invalidate } from '@/lib/client/useApi';
 import { put, post, del } from '@/lib/client/api';
 import { newClientId } from '@/lib/client/ids';
+import { snap } from '@/lib/client/workoutState';
 import { useUnits } from '@/components/app/ProfileContext';
 import WeightHint from '@/components/workout/WeightHint';
+import ExercisePicker from '@/components/workout/ExercisePicker';
 import { PR_LABEL } from '@/lib/calc/prs';
-import { CARDIO_LABEL } from '@/lib/constants';
+import { CARDIO_LABEL, weightHint } from '@/lib/constants';
 import { fmtDate, fmtDuration, todayKey } from '@/lib/dates';
 import { kgToDisplay, displayToKg, round, fmtNumber } from '@/lib/units';
 import styles from './session.module.css';
@@ -109,7 +111,7 @@ function SetLine({ set, entry, u }) {
   return <span className={styles.parts}>{work}</span>;
 }
 
-function EditEntry({ entry, onChange, u }) {
+function EditEntry({ entry, onChange, onSwap, u }) {
   const setStage = (si, pi, gi, k, v) =>
     onChange((e) => {
       e.sets[si].parts[pi].stages[gi][k] = v;
@@ -117,7 +119,17 @@ function EditEntry({ entry, onChange, u }) {
   return (
     <div className={styles.editEntry}>
       <div className={styles.editHead}>
-        <strong className="small">{entry.exercises.map((x) => x.name).join(' + ')}</strong>
+        {entry.exercises.map((x, slot) => (
+          <div key={slot} className={styles.editName}>
+            <strong className="small">
+              {entry.exercises.length > 1 && <span className={styles.letter}>{'ABCD'[slot]}</span>}
+              {x.name}
+            </strong>
+            <button type="button" className={styles.change} aria-label={`Change ${x.name} to another exercise`} onClick={() => onSwap(slot)}>
+              <ArrowLeftRight size={13} aria-hidden /> Change
+            </button>
+          </div>
+        ))}
         <WeightHint exercises={entry.exercises} />
       </div>
       {entry.sets.map((s, si) => (
@@ -178,6 +190,7 @@ export default function SessionPage({ params }) {
   const [saving, setSaving] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
   const [dup, setDup] = useState(null);
+  const [swap, setSwap] = useState(null); // { entry, slot } while choosing the exercise that was really done
 
   if (loading)
     return (
@@ -213,6 +226,21 @@ export default function SessionPage({ params }) {
     } finally {
       setSaving(false);
     }
+  };
+
+  // Keeps every set as logged and only corrects which exercise it was.
+  const changeExercise = ([ex]) => {
+    const { entry, slot } = swap;
+    const from = edit.entries[entry].exercises[slot];
+    if ((from.loadType === 'duration') !== (ex.loadType === 'duration')) return toast.error(`${ex.name} is logged in ${ex.loadType === 'duration' ? 'seconds' : 'reps'}, so these sets cannot be moved to it.`);
+    setEdit((cur) => {
+      const next = structuredClone(cur);
+      next.entries[entry].exercises[slot] = snap(ex);
+      return next;
+    });
+    setSwap(null);
+    const hint = weightHint(ex);
+    if (hint && hint !== weightHint(from)) toast.info(`Check the weights: ${ex.name} is logged as ${hint}.`, { duration: 7000 });
   };
 
   const remove = async () => {
@@ -384,6 +412,7 @@ export default function SessionPage({ params }) {
               <EditEntry
                 entry={e}
                 u={u}
+                onSwap={(slot) => setSwap({ entry: i, slot })}
                 onChange={(fn) =>
                   setEdit((cur) => {
                     const next = structuredClone(cur);
@@ -406,6 +435,15 @@ export default function SessionPage({ params }) {
         </div>
       )}
 
+      <ExercisePicker
+        open={!!swap && !!edit}
+        onClose={() => setSwap(null)}
+        onPick={changeExercise}
+        max={1}
+        title="Change exercise"
+        confirmLabel="Use this exercise"
+        exclude={swap && edit ? edit.entries[swap.entry].exercises.map((x) => String(x.exerciseId)) : undefined}
+      />
       <ConfirmDialog
         open={confirmDel}
         onClose={() => setConfirmDel(false)}

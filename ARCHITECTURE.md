@@ -9,6 +9,8 @@ MongoDB + Mongoose 9, Motion 15, Recharts 3, Lucide icons, plain CSS + CSS Modul
    written on every change; finished sessions go through an idempotent outbox.
 2. Accurate history → sessions are **snapshots**. Editing a template or an exercise never
    rewrites a past session (name, muscles, rep range, load type are copied into the session).
+   Only the athlete can correct one: editing a finished workout can change which exercise its sets
+   belong to, and records are rebuilt for both exercises.
 3. Progressive overload → double-progression engine + validated PR rules (see §6).
 4. Mobile usability → full-screen live workout, numeric keyboards, 48px+ targets,
    "tap ✓ on an empty row = log the shown target".
