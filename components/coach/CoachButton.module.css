@@ -1,0 +1,138 @@
+/* The room the button can move in: everything except the menus and the top bar. */
+.area {
+  position: fixed;
+  z-index: 35;
+  top: 68px;
+  right: 18px;
+  bottom: 18px;
+  left: calc(var(--side) + var(--gap) * 2 + 6px);
+  pointer-events: none;
+}
+/* Clear of the bar that leads back to a running workout */
+.area[data-training] {
+  bottom: 88px;
+}
+
+.button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 60px;
+  height: 60px;
+  border-radius: 21px;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.button[data-placed]:not([data-held]) {
+  transition: transform var(--dur-3) var(--ease-out);
+}
+.button:focus-visible {
+  outline-offset: 3px;
+  border-radius: 21px;
+}
+.button[data-held] {
+  cursor: grabbing;
+}
+
+.face {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--grad-brand);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), var(--shadow-2);
+  animation: arrive 420ms var(--ease-spring) both;
+  transition: scale var(--dur-2) var(--ease-out), box-shadow var(--dur-2);
+}
+.button:active .face {
+  scale: 0.94;
+}
+.button[data-held] .face {
+  scale: 1.08;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28), var(--shadow-3);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* The plates slide onto the bar once the button has arrived. */
+.bell {
+  fill: #e8341c;
+}
+.left,
+.right {
+  animation: load 460ms 240ms var(--ease-out) both;
+}
+.left {
+  --from: -7px;
+}
+.right {
+  --from: 7px;
+}
+@keyframes load {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+
+.tip {
+  position: absolute;
+  top: 50%;
+  width: max-content;
+  padding: 9px 13px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-2);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-1);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+  pointer-events: none;
+  opacity: 0;
+  translate: 0 -50%;
+  transition: opacity var(--dur-2);
+}
+.tip strong {
+  display: block;
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
+.button[data-side='right'] .tip {
+  right: calc(100% + 12px);
+}
+.button[data-side='left'] .tip {
+  left: calc(100% + 12px);
+}
+.button:focus-visible .tip {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .button:hover .tip {
+    opacity: 1;
+    transition-delay: 250ms;
+  }
+}
+.button[data-held] .tip {
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+@media (max-width: 760px) {
+  .area {
+    top: calc(var(--safe-top) + 64px);
+    right: 12px;
+    bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + 20px);
+    left: 12px;
+  }
+  .area[data-training] {
+    bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + 86px);
+  }
+}

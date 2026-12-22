@@ -219,6 +219,9 @@ An added page (`/coach`). It reads the same records as the other pages and chang
 * **Changes** are proposals. The server builds and validates them (`lib/coach/suggest.js`); the
   browser applies one only after Approve, through the normal schedule and programme routes. A
   proposal is refused if the plan has changed since.
+* **Dashboard shortcut** (`components/coach/CoachButton.js`): a floating link to the chat, shown only
+  to accounts that can use it. `lib/client/movable.js` handles the dragging and keeps the spot in
+  this browser.
 * **Smart Insights cards** (`lib/coach/cards.js`) are calculated, not AI-written, and work without
   an AI key.
 * **Privacy**: name, email, age, photos and other accounts are never sent. Text inside records is

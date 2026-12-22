@@ -8,6 +8,7 @@ import { NAV, MOBILE_NAV, isActive } from './nav';
 import { ProfileProvider, useProfile, useModeName } from './ProfileContext';
 import LockScreenBridge from './LockScreenBridge';
 import Avatar from './Avatar';
+import CoachButton from '@/components/coach/CoachButton';
 import { Modal } from '@/components/ui/Modal';
 import { useApi } from '@/lib/client/useApi';
 import { post } from '@/lib/client/api';
@@ -278,6 +279,7 @@ function Shell({ children }) {
           {children}
         </main>
       </div>
+      {pathname === '/dashboard' && <CoachButton />}
       <ResumeBanner />
       <BottomNav pathname={pathname} />
     </div>
