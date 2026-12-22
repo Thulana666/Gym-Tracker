@@ -11,6 +11,7 @@ import {
   Trophy,
   Settings,
   CalendarDays,
+  MessagesSquare,
 } from 'lucide-react';
 
 export const NAV = [
@@ -20,6 +21,7 @@ export const NAV = [
   { href: '/exercises', label: 'Exercise Library', icon: Library },
   { href: '/history', label: 'Calendar', icon: CalendarDays },
   { href: '/progress', label: 'Progress', icon: TrendingUp },
+  { href: '/coach', label: '666 AI Coach', icon: MessagesSquare },
   { href: '/body', label: 'Body Analytics', icon: Ruler },
   { href: '/nutrition', label: 'Nutrition', icon: UtensilsCrossed },
   { href: '/cardio', label: 'Cardio', icon: HeartPulse },

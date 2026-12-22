@@ -34,6 +34,7 @@ app/
   (app)/program/…           schedule modes, weekly schedule, template editor
   (app)/exercises/…         library + detail
   (app)/progress            overload, PRs, strength, muscle volume, smart insights
+  (app)/coach               666 AI Coach: chat, saved conversations, insight cards (see §8)
   (app)/body                weight, measurements, composition, progress photos
   (app)/nutrition | cardio | recovery | achievements | settings
   api/…                     route handlers (see §4)
@@ -43,6 +44,7 @@ components/charts           Recharts wrappers (one axis, table view, legend rule
 components/<feature>        feature components
 lib/                        server + shared logic
 lib/calc/                   pure calculation modules (unit tested in tests/)
+lib/coach/                  666 AI Coach: AI connection, data look-ups, saved chats, insight cards
 lib/client/                 browser-only helpers (api client, data cache, outbox, active workout, PWA)
 lib/integrations/           wearable import contract (not connected yet)
 models/                     Mongoose schemas
@@ -80,6 +82,8 @@ All documents carry `user` (ObjectId) and timestamps. Every query filters by `us
 | `achievements` | unlocked badge + unlockedAt + seen |
 | `notifications` | in-app notifications (PRs, unlocks, sync issues) |
 | `invites` | sign-up codes made by the owner: code, note, maxUses, usedCount, expiresAt (removed by MongoDB after that) |
+| `coachchats` | 666 AI Coach conversations: title, messages[{role, text, status, sources, proposals}], reply (lock while an answer is written) |
+| `coachusages` | questions and AI tokens per user and day, for the limits; removed by MongoDB after 60 days |
 | `push_devices` | browsers registered for push: endpoint, keys, `alertAt` (rest end being waited for) |
 | GridFS `uploads` | images (progress photos, avatar, exercise refs); metadata.user enforced on read |
 
@@ -119,6 +123,8 @@ body/measurements[/id]   photos (GET/POST multipart)  photos/[id]  files/[id]
 nutrition/foods  nutrition/logs[/id]  nutrition/meals[/id][/log]  nutrition/plan[/apply]
 nutrition/copy  nutrition/summary
 cardio[/id]  recovery  achievements  export (json|csv)  import (json backup)
+coach  coach/insights  coach/messages (POST, streams NDJSON)  coach/chats/[id] (GET/PATCH/DELETE)
+coach/chats/[id]/stop  coach/chats/[id]/proposals/[pid] (PATCH)
 ```
 
 ## 5. Offline & sync
@@ -198,7 +204,48 @@ the end of a rest. Two parts cover that:
 * Images are stored in GridFS and only served to their owner (`Cache-Control: private, no-cache`
   with an ETag, so the browser re-checks the session before showing a cached copy).
 
-## 8. Wearables (future)
+## 8. 666 AI Coach
+
+An added page (`/coach`). It reads the same records as the other pages and changes none of them.
+
+* **Flow**: `POST /api/coach/messages` saves the question, then `lib/coach/reply.js` runs the
+  conversation with Claude for up to 6 rounds. Claude asks for data through the look-ups in
+  `lib/coach/tools.js`; each one runs on the server for the signed-in user only. No look-up takes
+  a user id, and none writes. The answer streams to the browser and is saved when complete, also
+  if the browser has gone away.
+* **Grounding**: look-ups return figures from `lib/calc`, so the coach and the charts agree. Every
+  answer keeps the records it was based on (`sources`), shown under "Checked n parts of your log".
+  Answers label what is measured, estimated or suggested.
+* **Changes** are proposals. The server builds and validates them (`lib/coach/suggest.js`); the
+  browser applies one only after Approve, through the normal schedule and programme routes. A
+  proposal is refused if the plan has changed since.
+* **Smart Insights cards** (`lib/coach/cards.js`) are calculated, not AI-written, and work without
+  an AI key.
+* **Privacy**: name, email, age, photos and other accounts are never sent. Photo dates and poses
+  are. Text inside records is marked as data, not instructions.
+* **Limits**: 6 questions a minute and `COACH_DAILY_MESSAGES` a day per person, 2,000 characters
+  per question, 8,000 tokens per round, 200 saved conversations.
+* **Display**: `lib/coach/markdown.js` turns an answer into data that React renders. HTML stays
+  text and links lose their address.
+
+### Switching it on
+
+Set one of these where the app runs (Vercel → Settings → Environment Variables), then redeploy:
+
+| Variable | Use |
+|---|---|
+| `ANTHROPIC_API_KEY` | a key from the Claude Console, billed by Anthropic |
+| `AI_GATEWAY_API_KEY` | a key from Vercel → AI Gateway, billed by Vercel |
+| `COACH_PROVIDER=vercel` | the gateway with the deployment's own identity, so no key |
+
+Optional: `COACH_MODEL` (default `claude-opus-5-6`, through the gateway `anthropic/claude-opus-5.6`)
+and `COACH_DAILY_MESSAGES` (default 40). Set a spending limit at the provider as well. Claude
+Opus 5.6 requires that Anthropic keeps requests for 30 days.
+
+With a direct key, Anthropic's refusal fallback is on: if a safety filter declines an ordinary
+question, another Claude model answers it.
+
+## 9. Wearables (future)
 
 `lib/integrations/wearables.js` lists the planned sources (Apple Health, Health Connect,
 Garmin, Fitbit), `normaliseDay()` maps a provider's daily export to one shape, and
@@ -206,12 +253,13 @@ Garmin, Fitbit), `normaliseDay()` maps a provider's daily export to one shape, a
 under `RecoveryLog.device` so manual and imported data never overwrite each other.
 Nothing is connected yet; each provider needs its own OAuth app and sync job.
 
-## 9. Environment
+## 10. Environment
 
 ```
 MONGODB_URI=mongodb+srv://…            # Atlas in production
 AUTH_SECRET=<64 random hex chars>
 ALLOW_REGISTRATION=false
+ANTHROPIC_API_KEY=…                    # optional, switches on the 666 AI Coach (see §8)
 ```
 
 Local: `npm run db` (persistent local mongod on 27017) then `npm run dev`.
