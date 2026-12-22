@@ -47,7 +47,7 @@ function useFit(ref) {
 
 const FIRST_ASKS = ['How is my progress this week?', 'What should I train next according to my schedule?', 'Which muscle groups am I training the least?', 'How much has my strength improved?'];
 
-function Welcome({ insights, failed, onAsk }) {
+function Welcome({ insights, failed, trainingOnly, onAsk }) {
   const week = insights?.week;
   const asks = insights?.questions || (failed ? FIRST_ASKS : null);
   return (
@@ -61,7 +61,10 @@ function Welcome({ insights, failed, onAsk }) {
         )}
       </div>
       <h2>Ask about your training</h2>
-      <p className="muted small">The coach looks up your workouts, records, plan and check-ins before it answers, and shows you what it read.</p>
+      <p className="muted small">
+        The coach looks up your workouts, records{trainingOnly ? ' and plan' : ', plan and check-ins'} before it answers, and shows you what it read.
+        {trainingOnly && ' It does not get your body weight, food, cardio, check-ins or notes.'}
+      </p>
       <ul className={styles.asks} aria-busy={!asks || undefined}>
         {!asks &&
           [0, 1, 2, 3].map((i) => (
@@ -181,18 +184,18 @@ export default function CoachView() {
               <Thread chat={chat} live={state.live} onAgain={again} onDecided={coach.decided} />
             ) : ready === false ? (
               <div className={styles.center}>
-                <Setup owner={data.owner} />
+                <Setup owner={data.owner} reserved={data.reserved} />
               </div>
             ) : error && !data ? (
               <div className={styles.center}>
                 <ErrorState error={error} onRetry={reload} />
               </div>
             ) : (
-              <Welcome insights={insights.data} failed={!!insights.error} onAsk={ask} />
+              <Welcome insights={insights.data} failed={!!insights.error} trainingOnly={data?.trainingOnly} onAsk={ask} />
             )}
           </LayoutGroup>
 
-          <Composer busy={busy} disabled={ready === false} left={ready ? left : null} onSend={(text) => coach.ask({ text })} onStop={coach.stop} />
+          <Composer busy={busy} disabled={ready === false} reserved={data?.reserved} trainingOnly={data?.trainingOnly} left={ready ? left : null} onSend={(text) => coach.ask({ text })} onStop={coach.stop} />
         </section>
 
         <aside className={styles.insights} aria-label="Smart Insights">

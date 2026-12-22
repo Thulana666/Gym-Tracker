@@ -81,9 +81,11 @@ function InsightCard({ card: c, start, onAsk, canAsk }) {
             )}
             {c.bars && <Bars bars={c.bars} />}
             <div className={styles.actions}>
-              <button type="button" onClick={() => onAsk(c.ask)} disabled={!canAsk}>
-                <MessageSquareText size={15} aria-hidden /> {c.askLabel || 'Ask about this'}
-              </button>
+              {c.ask && (
+                <button type="button" onClick={() => onAsk(c.ask)} disabled={!canAsk}>
+                  <MessageSquareText size={15} aria-hidden /> {c.askLabel || 'Ask about this'}
+                </button>
+              )}
               <Link href={c.href}>
                 Details <ArrowUpRight size={14} aria-hidden />
               </Link>

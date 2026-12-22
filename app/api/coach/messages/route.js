@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { route, readJson, parse } from '@/lib/api';
 import { HttpError } from '@/lib/errors';
 import { objectId } from '@/lib/validators';
-import { coachReady } from '@/lib/coach/provider';
+import { isOwner } from '@/lib/services/invites';
+import { coachRules } from '@/lib/coach/provider';
 import { countQuestion, countTokens, dailyLimit, usedToday } from '@/lib/coach/limits';
 import { beginReply, checkCanAsk, finishReply, stopAsked } from '@/lib/coach/chats';
 import { writeReply } from '@/lib/coach/reply';
@@ -26,7 +27,9 @@ const askSchema = z
  */
 export const POST = route(async ({ req, user, today }) => {
   const ask = parse(askSchema, await readJson(req));
-  if (!coachReady(req)) throw new HttpError(503, 'The coach is not switched on yet.');
+  const { ready, ownerOnly } = coachRules(req);
+  if (!ready) throw new HttpError(503, 'The coach is not switched on yet.');
+  if (ownerOnly && !(await isOwner(user._id))) throw new HttpError(403, 'Only the owner of this app can use the coach chat.');
   await checkCanAsk(user._id, ask);
   await countQuestion(user._id);
   const { chat, replyId } = await beginReply(user._id, ask);

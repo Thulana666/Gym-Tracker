@@ -209,7 +209,7 @@ the end of a rest. Two parts cover that:
 An added page (`/coach`). It reads the same records as the other pages and changes none of them.
 
 * **Flow**: `POST /api/coach/messages` saves the question, then `lib/coach/reply.js` runs the
-  conversation with Claude for up to 6 rounds. Claude asks for data through the look-ups in
+  conversation with the AI for up to 6 rounds. The AI asks for data through the look-ups in
   `lib/coach/tools.js`; each one runs on the server for the signed-in user only. No look-up takes
   a user id, and none writes. The answer streams to the browser and is saved when complete, also
   if the browser has gone away.
@@ -221,10 +221,18 @@ An added page (`/coach`). It reads the same records as the other pages and chang
   proposal is refused if the plan has changed since.
 * **Smart Insights cards** (`lib/coach/cards.js`) are calculated, not AI-written, and work without
   an AI key.
-* **Privacy**: name, email, age, photos and other accounts are never sent. Photo dates and poses
-  are. Text inside records is marked as data, not instructions.
+* **Privacy**: name, email, age, photos and other accounts are never sent. Text inside records is
+  marked as data, not instructions. What else is sent depends on the service (`coachRules()` in
+  `lib/coach/provider.js`):
+  * **Gemini, free tier**: training records only, and only the owner's. Google may use free-tier
+    content to improve its products and people there may read it. Left out: body weight, target
+    weight, goal, measurements, photo dates, food, cardio, check-ins and notes. Volume is
+    recalculated without body weight, because sets × body weight would show it. Other accounts
+    see the Smart Insights cards but cannot use the chat.
+  * **Claude**: those records as well (photos only as dates and poses), for every account.
 * **Limits**: 6 questions a minute and `COACH_DAILY_MESSAGES` a day per person, 2,000 characters
-  per question, 8,000 tokens per round, 200 saved conversations.
+  per question, 200 saved conversations. One model call may write 8,000 tokens with Claude and
+  16,000 with Gemini, where hidden reasoning counts too.
 * **Display**: `lib/coach/markdown.js` turns an answer into data that React renders. HTML stays
   text and links lose their address.
 
@@ -234,16 +242,25 @@ Set one of these where the app runs (Vercel → Settings → Environment Variabl
 
 | Variable | Use |
 |---|---|
+| `GEMINI_API_KEY` | a free key from aistudio.google.com/apikey. Used first when several are set. Do not set up billing for its project: that ends the free tier |
 | `ANTHROPIC_API_KEY` | a key from the Claude Console, billed by Anthropic |
 | `AI_GATEWAY_API_KEY` | a key from Vercel → AI Gateway, billed by Vercel |
 | `COACH_PROVIDER=vercel` | the gateway with the deployment's own identity, so no key |
 
-Optional: `COACH_MODEL` (default `claude-opus-5-6`, through the gateway `anthropic/claude-opus-5.6`)
-and `COACH_DAILY_MESSAGES` (default 40). Set a spending limit at the provider as well. Claude
-Opus 5.6 requires that Anthropic keeps requests for 30 days.
+Optional: `COACH_MODEL` and `COACH_DAILY_MESSAGES` (default 40).
 
-With a direct key, Anthropic's refusal fallback is on: if a safety filter declines an ordinary
-question, another Claude model answers it.
+**Gemini** (`lib/coach/gemini.js`) uses Google's Interactions API with `store: false`. The free tier
+limits requests per minute and per day, for each model, and one question takes several requests.
+So the coach works down `FREE_MODELS` when a model's limit is reached or it is busy, and says so
+once all of them are used up. Daily limits start again at midnight in California. Google shows the
+exact numbers only at aistudio.google.com/rate-limit. A `COACH_MODEL` that starts with `gemini`
+replaces the whole list. Free models change: compare the list with Google's pricing page now and
+then. The server log names each model that was skipped and why (`[coach] google …`).
+
+**Claude** defaults to `claude-opus-5-6` (through the gateway `anthropic/claude-opus-5.6`). Set a
+spending limit at the provider as well. Claude Opus 5.6 requires that Anthropic keeps requests for
+30 days. With a direct key, Anthropic's refusal fallback is on: if a safety filter declines an
+ordinary question, another Claude model answers it.
 
 ## 9. Wearables (future)
 
@@ -259,7 +276,7 @@ Nothing is connected yet; each provider needs its own OAuth app and sync job.
 MONGODB_URI=mongodb+srv://…            # Atlas in production
 AUTH_SECRET=<64 random hex chars>
 ALLOW_REGISTRATION=false
-ANTHROPIC_API_KEY=…                    # optional, switches on the 666 AI Coach (see §8)
+GEMINI_API_KEY=…                       # optional, switches on the 666 AI Coach (see §8)
 ```
 
 Local: `npm run db` (persistent local mongod on 27017) then `npm run dev`.
