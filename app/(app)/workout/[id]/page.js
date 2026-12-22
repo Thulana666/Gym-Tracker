@@ -13,7 +13,7 @@ import { useApi, invalidate } from '@/lib/client/useApi';
 import { put, post, del } from '@/lib/client/api';
 import { newClientId } from '@/lib/client/ids';
 import { snap } from '@/lib/client/workoutState';
-import { useUnits } from '@/components/app/ProfileContext';
+import { useUnits, useModeName } from '@/components/app/ProfileContext';
 import WeightHint from '@/components/workout/WeightHint';
 import ExercisePicker from '@/components/workout/ExercisePicker';
 import { PR_LABEL } from '@/lib/calc/prs';
@@ -181,6 +181,7 @@ function EditEntry({ entry, onChange, onSwap, u }) {
 }
 
 export default function SessionPage({ params }) {
+  const modeName = useModeName();
   const { id } = use(params);
   const router = useRouter();
   const toast = useToast();
@@ -277,7 +278,7 @@ export default function SessionPage({ params }) {
       <PageHeader
         eyebrow={fmtDate(s.dateKey, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
         title={s.templateName}
-        subtitle={s.scheduleMode ? `${s.scheduleMode === 'vacation' ? 'Vacation' : 'University'} schedule` : undefined}
+        subtitle={s.scheduleMode ? modeName(s.scheduleMode) : undefined}
         actions={
           !edit && (
             <>

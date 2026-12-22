@@ -9,7 +9,7 @@ import { PageHeader, ErrorState, Skeleton, EmptyState } from '@/components/ui/Fe
 import { useToast } from '@/components/ui/Toast';
 import { useApi, invalidate } from '@/lib/client/useApi';
 import { post, api } from '@/lib/client/api';
-import { useUnits } from '@/components/app/ProfileContext';
+import { useUnits, useModeName } from '@/components/app/ProfileContext';
 import { todayKey, startOfMonth, startOfWeek, addDays, addMonths, parseKey, fmtDate, fmtDuration, daysInMonth } from '@/lib/dates';
 import { kgToDisplay, fmtNumber } from '@/lib/units';
 import { gymClosed } from '@/lib/schedule';
@@ -34,6 +34,7 @@ function useRange(view, anchor) {
 }
 
 function DaySheet({ day, today, templates, onClose, onChanged }) {
+  const modeName = useModeName();
   const toast = useToast();
   const u = useUnits();
   const [moveTo, setMoveTo] = useState('');
@@ -63,7 +64,7 @@ function DaySheet({ day, today, templates, onClose, onChanged }) {
         <div className="row-wrap">
           <span className={`${styles.legendDot} ${styles[day.status]}`} aria-hidden />
           <span className="small">{STATUS_LABEL[day.status]}</span>
-          <span className="xs muted">· {day.mode === 'vacation' ? 'Vacation' : 'University'} schedule</span>
+          <span className="xs muted">· {modeName(day.mode)}</span>
           {day.overridden && <span className="badge">Changed for this day</span>}
         </div>
 

@@ -5,6 +5,7 @@ import { Play, Dumbbell, Repeat, Timer, Layers, Plus, History, CalendarDays, Tro
 import { Card } from '@/components/ui/Card';
 import { PageHeader, CardsSkeleton, EmptyState, ErrorState } from '@/components/ui/Feedback';
 import { useApi, setCache } from '@/lib/client/useApi';
+import { useModeName } from '@/components/app/ProfileContext';
 import { get } from '@/lib/client/api';
 import { loadActive, subscribeActive } from '@/lib/client/activeWorkout';
 import { elapsedSec } from '@/lib/client/workoutState';
@@ -66,6 +67,7 @@ function ActiveCard() {
 }
 
 export default function WorkoutHub() {
+  const modeName = useModeName();
   const dash = useApi('/api/dashboard');
   const prog = useApi('/api/program');
   const recent = useApi('/api/workouts?limit=6');
@@ -101,7 +103,7 @@ export default function WorkoutHub() {
       <PageHeader
         eyebrow="Train"
         title="Workout"
-        subtitle={mode === 'vacation' ? 'Vacation schedule' : 'University schedule'}
+        subtitle={mode ? modeName(mode) : undefined}
         actions={
           <Link href="/history" className="btn btn-glass">
             <CalendarDays size={16} /> Calendar

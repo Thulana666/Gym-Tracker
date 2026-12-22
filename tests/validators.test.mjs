@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { exerciseUpdateSchema, sessionUpdateSchema, exerciseSchema } from '../lib/validators.js';
+import { exerciseUpdateSchema, sessionUpdateSchema, exerciseSchema, scheduleModeSchema, scheduleModeUpdateSchema, modeSchema } from '../lib/validators.js';
 
 test('partial updates never fill in defaults for fields that were not sent', () => {
   assert.deepEqual(exerciseUpdateSchema.parse({ favorite: true }), { favorite: true });
@@ -31,4 +31,16 @@ test('wearable data fills gaps but never overwrites what the athlete entered', (
   assert.equal(empty.sleepHours, 6.8);
   assert.equal(empty.device.sleepFromDevice, true);
   assert.equal(normaliseDay({ dateKey: 'yesterday' }, 'garmin'), null);
+});
+
+test('schedule modes need a name and a full week, and an edit may send only one of them', () => {
+  const week = { mon: null, tue: null, wed: 'a'.repeat(24), thu: null, fri: null, sat: null, sun: null };
+  assert.deepEqual(scheduleModeSchema.parse({ label: '  Exams ', week }), { label: 'Exams', icon: 'calendar', week });
+  assert.throws(() => scheduleModeSchema.parse({ label: '   ', week }));
+  assert.throws(() => scheduleModeSchema.parse({ label: 'Exams', week: { mon: null } }));
+  assert.throws(() => scheduleModeSchema.parse({ label: 'Exams', week, icon: 'nope' }));
+  assert.deepEqual(scheduleModeUpdateSchema.parse({ label: 'Finals' }), { label: 'Finals' });
+  assert.throws(() => scheduleModeUpdateSchema.parse({ label: ' ' }));
+  // Keys become part of a database path, so nothing but plain characters gets through.
+  for (const mode of ['a.b', '$set', '', 'x'.repeat(41)]) assert.throws(() => modeSchema.parse({ mode }));
 });

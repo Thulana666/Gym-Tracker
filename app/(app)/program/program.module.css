@@ -1,15 +1,76 @@
 /* ---------- Overview ---------- */
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: 36px;
+  margin-bottom: 10px;
+}
+.sectionHead > :first-child {
+  margin-bottom: 0;
+}
 .modes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+.modeItem {
+  position: relative;
+  display: grid;
+}
+/* Sits over the end of the card; the card keeps that space free. */
+.modeEdit {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--muted);
+  transition: color var(--dur-2), background var(--dur-2);
+}
+.modeEdit:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+.icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.iconPick {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--text-2);
+}
+.iconOn {
+  color: var(--orange);
+  border-color: rgba(255, 90, 31, 0.5);
+  background: rgba(255, 90, 31, 0.1);
+}
+.modeDelete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
 }
 .mode {
   position: relative;
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 16px 18px;
+  padding: 16px 60px 16px 18px;
   border-radius: var(--r-lg);
   background: var(--surface);
   border: 1px solid var(--line);
@@ -39,6 +100,8 @@
 }
 .modeText {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: 2px;

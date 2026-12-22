@@ -40,16 +40,27 @@ const WeekSchema = new Schema(
   { _id: false }
 );
 
+const ModeSchema = new Schema(
+  {
+    key: { type: String, required: true, maxlength: 40 },
+    label: { type: String, required: true, maxlength: 40 },
+    icon: { type: String, default: 'calendar', maxlength: 20 },
+    // Removed by the athlete, but kept because past days or workouts used it.
+    archived: { type: Boolean, default: false },
+  },
+  { _id: false }
+);
+
 const ProgramSchema = new Schema(
   {
     user: { type: ObjectId, ref: 'User', required: true, index: true },
     name: { type: String, default: '666 Fitness Hypertrophy Programme', maxlength: 80 },
     isActive: { type: Boolean, default: true },
     templates: [TemplateSchema],
-    schedules: {
-      university: { type: WeekSchema, default: () => ({}) },
-      vacation: { type: WeekSchema, default: () => ({}) },
-    },
+    // Empty until a mode is first added, renamed or removed: see scheduleModes() in lib/schedule.js.
+    modes: [ModeSchema],
+    // One week per mode key.
+    schedules: { type: Map, of: WeekSchema, default: () => ({}) },
   },
   { timestamps: true }
 );

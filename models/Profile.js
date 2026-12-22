@@ -18,7 +18,7 @@ const ProfileSchema = new Schema(
     experience: { type: String, default: 'intermediate' },
     trainingDays: { type: String, default: '5–6 days depending on university schedule', maxlength: 80 },
     units: { type: String, enum: ['kg', 'lb'], default: 'kg' },
-    scheduleMode: { type: String, enum: ['university', 'vacation'], default: 'university' },
+    scheduleMode: { type: String, default: 'university', maxlength: 40 },
     scheduleModeHistory: [{ _id: false, mode: String, from: String }],
     repRanges: {
       compound: range(8, 12),

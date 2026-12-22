@@ -13,7 +13,7 @@ import ExercisePicker from '@/components/workout/ExercisePicker';
 import { useApi, invalidate } from '@/lib/client/useApi';
 import { put } from '@/lib/client/api';
 import { programBody, blockDefaults } from '@/lib/client/program';
-import { useProfile } from '@/components/app/ProfileContext';
+import { useProfile, useModeName } from '@/components/app/ProfileContext';
 import { estimateMinutes, plannedSets, exerciseCount } from '@/lib/schedule';
 import { TECHNIQUES, CARDIO_TYPES, MUSCLE_LABEL, WEEKDAYS, WEEKDAY_LABEL } from '@/lib/constants';
 import styles from '../program.module.css';
@@ -171,6 +171,7 @@ function validate(t) {
 }
 
 export default function TemplateEditor({ params }) {
+  const modeName = useModeName();
   const { templateId } = use(params);
   const toast = useToast();
   const { profile } = useProfile();
@@ -304,7 +305,7 @@ export default function TemplateEditor({ params }) {
         <ChevronLeft size={14} /> My Program
       </Link>
       <PageHeader
-        eyebrow={days.length ? `${mode === 'vacation' ? 'Vacation' : 'University'} · ${days.map((d) => WEEKDAY_LABEL[d]).join(', ')}` : 'Not on the active schedule'}
+        eyebrow={days.length ? `${modeName(mode)} · ${days.map((d) => WEEKDAY_LABEL[d]).join(', ')}` : 'Not on the active schedule'}
         title={t.name || 'Untitled session'}
         subtitle={`${exerciseCount(t)} exercises · ${plannedSets(t)} sets · about ${estimateMinutes(t)} min`}
         actions={

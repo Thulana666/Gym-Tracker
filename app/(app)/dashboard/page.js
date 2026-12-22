@@ -28,6 +28,7 @@ import { Sparkline } from '@/components/charts/Charts';
 import Avatar from '@/components/app/Avatar';
 import LogWeightModal from '@/components/app/LogWeightModal';
 import { useApi } from '@/lib/client/useApi';
+import { useModeName } from '@/components/app/ProfileContext';
 import { GOAL_LABEL, MUSCLE_LABEL } from '@/lib/constants';
 import { fmtDate, fmtDuration, parseKey } from '@/lib/dates';
 import { fmtWeight, fmtNumber, kgToDisplay, round } from '@/lib/units';
@@ -54,6 +55,7 @@ function greeting() {
 }
 
 function Header({ d }) {
+  const modeName = useModeName();
   const [greet, setGreet] = useState('');
   useEffect(() => setGreet(greeting()), []);
   const first = (d.profile.name || '').split(' ')[0];
@@ -73,7 +75,7 @@ function Header({ d }) {
           <span className="badge badge-orange">{GOAL_LABEL[d.profile.goal] || d.profile.goal}</span>
           <span className="badge">{d.profile.programName}</span>
           <Link href="/program" className="badge badge-blue">
-            {d.profile.scheduleMode === 'vacation' ? 'Vacation schedule' : 'University schedule'}
+            {modeName(d.profile.scheduleMode)}
           </Link>
         </div>
       </div>
@@ -106,6 +108,7 @@ function WeekStrip({ week, today }) {
 }
 
 function TodayCard({ d }) {
+  const modeName = useModeName();
   const t = d.todayPlan;
   const done = d.doneToday;
   if (done.length) {
@@ -140,7 +143,7 @@ function TodayCard({ d }) {
     return (
       <Card hero className={styles.today}>
         <span className="eyebrow">Today · {d.todayClosed ? 'gym closed' : 'rest day'}</span>
-        <h2 className={styles.todayTitle}>{d.todayClosed ? `${d.todayClosed}, a rest day` : d.profile.scheduleMode === 'university' ? 'University day, no training planned' : 'Complete rest'}</h2>
+        <h2 className={styles.todayTitle}>{d.todayClosed ? `${d.todayClosed}, a rest day` : modeName(d.profile.scheduleMode) === 'University schedule' ? 'University day, no training planned' : 'Complete rest'}</h2>
         <p className="muted small" style={{ maxWidth: 520 }}>
           Muscle is built between sessions. Eat to your targets, get your sleep in, and keep moving lightly if you feel like it.
         </p>

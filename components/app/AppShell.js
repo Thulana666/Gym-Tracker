@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import { PanelLeftClose, PanelLeftOpen, Bell, CloudOff, RefreshCw, Ellipsis, Play, Trophy, Info } from 'lucide-react';
 import { NAV, MOBILE_NAV, isActive } from './nav';
-import { ProfileProvider, useProfile } from './ProfileContext';
+import { ProfileProvider, useProfile, useModeName } from './ProfileContext';
 import LockScreenBridge from './LockScreenBridge';
 import Avatar from './Avatar';
 import { Modal } from '@/components/ui/Modal';
@@ -154,6 +154,7 @@ function ResumeBanner() {
 }
 
 function Sidebar({ collapsed, onToggle, pathname, profile }) {
+  const modeName = useModeName();
   return (
     <aside className={cx(styles.sidebar, 'glass')} aria-label="Main navigation">
       <Link href="/dashboard" className={styles.brand}>
@@ -180,7 +181,7 @@ function Sidebar({ collapsed, onToggle, pathname, profile }) {
           <Avatar fileId={profile?.avatarFileId} name={profile?.name} size={34} />
           <span className={cx(styles.label, styles.meText)}>
             <strong className="truncate">{profile?.name || '—'}</strong>
-            <span className="xs muted">{profile?.scheduleMode === 'vacation' ? 'Vacation mode' : 'University mode'}</span>
+            <span className="xs muted">{profile ? modeName(profile.scheduleMode, 'mode') : ''}</span>
           </span>
         </Link>
         <button type="button" className={cx(styles.iconBtn, styles.collapse)} onClick={onToggle} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>

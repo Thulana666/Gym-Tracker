@@ -4,6 +4,7 @@ import { useApi } from '@/lib/client/useApi';
 import { put } from '@/lib/client/api';
 import { applyPrefs, readLocalPrefs } from '@/lib/client/prefs';
 import { claimDevice, deviceOwner } from '@/lib/client/owner';
+import { modeName } from '@/lib/schedule';
 
 const Ctx = createContext(null);
 
@@ -32,11 +33,17 @@ export function ProfileProvider({ children }) {
     [mutate]
   );
 
-  return <Ctx.Provider value={{ profile, email: data?.email, error, loading, reload, update }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ profile, modes: data?.modes, email: data?.email, error, loading, reload, update }}>{children}</Ctx.Provider>;
 }
 
 export function useProfile() {
   return useContext(Ctx) || {};
+}
+
+/** Names a schedule mode by its key: `name('vacation')` → "Vacation schedule". */
+export function useModeName() {
+  const { modes } = useProfile();
+  return useCallback((key, word) => modeName(modes, key, word), [modes]);
 }
 
 /** Unit helpers bound to the athlete's preference. */

@@ -173,7 +173,7 @@ export default function TrainingTab() {
             <span className="xs muted">More sessions means slower, more conservative jumps. You always accept or decline each suggestion.</span>
           </div>
           <p className="xs muted">
-            University and vacation schedules are switched in <Link href="/program">My program</Link>.
+            Schedule modes, such as University and Vacation, are added, edited and switched in <Link href="/program">My program</Link>.
           </p>
         </div>
       </Card>

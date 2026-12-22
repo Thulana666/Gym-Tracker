@@ -3,7 +3,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
-import { GraduationCap, Sun, Plus, Copy, Trash2, RotateCcw, ChevronRight, Save, HeartPulse, CalendarRange } from 'lucide-react';
+import { Plus, Copy, Trash2, RotateCcw, ChevronRight, Save, HeartPulse, CalendarRange, Pencil } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Modal, ConfirmDialog } from '@/components/ui/Modal';
@@ -11,56 +11,25 @@ import { Input } from '@/components/ui/Form';
 import { PageHeader, CardsSkeleton, ErrorState } from '@/components/ui/Feedback';
 import { useToast } from '@/components/ui/Toast';
 import { useApi, invalidate } from '@/lib/client/useApi';
-import { put, post } from '@/lib/client/api';
+import { put, post, del } from '@/lib/client/api';
 import { programBody } from '@/lib/client/program';
 import { useProfile } from '@/components/app/ProfileContext';
-import { estimateMinutes, plannedSets, exerciseCount } from '@/lib/schedule';
-import { WEEKDAYS, WEEKDAY_LABEL, MUSCLE_LABEL } from '@/lib/constants';
+import { estimateMinutes, plannedSets, exerciseCount, scheduleModes, modeName, describeWeek } from '@/lib/schedule';
+import { WEEKDAYS, WEEKDAY_LABEL, MUSCLE_LABEL, MAX_MODES } from '@/lib/constants';
+import { WeekEditor } from './WeekEditor';
+import { ModeDialog } from './ModeDialog';
+import { MODE_ICON } from './modeIcons';
 import styles from './program.module.css';
-
-const MODES = [
-  { key: 'university', label: 'University', icon: GraduationCap, blurb: 'Five sessions, weekends off.' },
-  { key: 'vacation', label: 'Vacation', icon: Sun, blurb: 'Six sessions, Friday off.' },
-];
-
-function ScheduleEditor({ program, mode, schedule, onChange, active }) {
-  const tplName = (id) => program.templates.find((t) => String(t._id) === String(id))?.name;
-  return (
-    <div className={`${styles.week} ${active ? styles.weekActive : ''}`}>
-      {WEEKDAYS.map((d) => {
-        const id = schedule?.[d] ? String(schedule[d]) : '';
-        return (
-          <label key={d} className={`${styles.day} ${id ? '' : styles.rest}`}>
-            <span className={styles.dayName}>{WEEKDAY_LABEL[d].slice(0, 3)}</span>
-            <select
-              className={styles.daySelect}
-              value={id}
-              aria-label={`${WEEKDAY_LABEL[d]} in the ${mode} schedule`}
-              onChange={(e) => onChange(d, e.target.value || null)}
-            >
-              <option value="">Rest</option>
-              {program.templates.map((t) => (
-                <option key={t._id} value={String(t._id)}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-            <span className={styles.dayValue}>{id ? tplName(id) : 'Rest'}</span>
-          </label>
-        );
-      })}
-    </div>
-  );
-}
 
 export default function ProgramPage() {
   const router = useRouter();
   const toast = useToast();
   const { profile } = useProfile();
   const { data, error, loading, reload, mutate } = useApi('/api/program');
-  const [schedules, setSchedules] = useState(null); // local edits
+  const [weekEdits, setWeekEdits] = useState({}); // unsaved weeks by mode key
   const [savingSched, setSavingSched] = useState(false);
   const [modeConfirm, setModeConfirm] = useState(null);
+  const [modeDialog, setModeDialog] = useState(null); // { mode } to edit, {} to add
   const [newOpen, setNewOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const [delTpl, setDelTpl] = useState(null);
@@ -83,9 +52,10 @@ export default function ProgramPage() {
     );
 
   const program = data.program;
-  const sched = schedules || program.schedules;
+  const modes = scheduleModes(program);
+  const sched = { ...program.schedules, ...weekEdits };
   const mode = profile?.scheduleMode || 'university';
-  const schedDirty = !!schedules;
+  const schedDirty = Object.keys(weekEdits).length > 0;
 
   const savePrograms = async (next, msg) => {
     const res = await put('/api/program', programBody(next));
@@ -100,7 +70,7 @@ export default function ProgramPage() {
     setSavingSched(true);
     try {
       await savePrograms({ ...program, schedules: sched }, 'Schedules saved.');
-      setSchedules(null);
+      setWeekEdits({});
     } catch (e) {
       toast.error(e.message);
     } finally {
@@ -113,13 +83,41 @@ export default function ProgramPage() {
     try {
       await put('/api/program/mode', { mode: m });
       invalidate('/api/');
-      toast.success(`Switched to the ${m === 'vacation' ? 'Vacation' : 'University'} schedule from today.`);
+      toast.success(`Switched to ${modeName(modes, m)} from today.`);
       setModeConfirm(null);
     } catch (e) {
       toast.error(e.message);
     } finally {
       setBusy(false);
     }
+  };
+
+  // Saving or deleting a mode replaces its week on the server, so unsaved edits to it are done with.
+  const changeMode = async (request, key, msg) => {
+    setBusy(true);
+    try {
+      const res = await request();
+      mutate({ ...data, program: res.program });
+      if (key) setWeekEdits(({ [key]: _, ...rest }) => rest);
+      invalidate('/api/');
+      toast.success(msg);
+      setModeDialog(null);
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const saveMode = (body) => {
+    const key = modeDialog.mode?.key;
+    const week = Object.fromEntries(WEEKDAYS.map((d) => [d, body.week[d] ? String(body.week[d]) : null]));
+    return key
+      ? changeMode(() => put(`/api/program/modes/${key}`, { ...body, week }), key, `Saved “${body.label}”.`)
+      : changeMode(() => post('/api/program/modes', { ...body, week }), null, `Added “${body.label}”. Tap it when you want to switch to it.`);
+  };
+  const removeMode = () => {
+    const { key, label } = modeDialog.mode;
+    return changeMode(() => del(`/api/program/modes/${key}`), key, `Deleted “${label}”.`);
   };
 
   const createTemplate = async () => {
@@ -173,7 +171,7 @@ export default function ProgramPage() {
     try {
       const res = await post('/api/program/reset');
       mutate({ ...data, program: res.program });
-      setSchedules(null);
+      setWeekEdits({});
       invalidate('/api/');
       toast.success('Default programme restored. Your logged workouts are unchanged.');
       setResetOpen(false);
@@ -185,7 +183,7 @@ export default function ProgramPage() {
   };
 
   const daysFor = (tid, m) => WEEKDAYS.filter((d) => String(sched?.[m]?.[d] || '') === String(tid));
-  const scheduledAnywhere = (tid) => daysFor(tid, 'university').length + daysFor(tid, 'vacation').length > 0;
+  const scheduledAnywhere = (tid) => modes.some((m) => daysFor(tid, m.key).length > 0);
 
   return (
     <div className="page">
@@ -202,27 +200,31 @@ export default function ProgramPage() {
 
       <div className="stack-lg">
         <section>
-          <h2 className="section-title">Schedule mode</h2>
+          <div className={styles.sectionHead}>
+            <h2 className="section-title">Schedule mode</h2>
+            <Button size="sm" variant="glass" icon={Plus} onClick={() => setModeDialog({})} disabled={modes.length >= MAX_MODES}>
+              Add mode
+            </Button>
+          </div>
           <div className={styles.modes} role="radiogroup" aria-label="Schedule mode">
-            {MODES.map((m) => {
+            {modes.map((m) => {
               const on = mode === m.key;
+              const Icon = (MODE_ICON[m.icon] || MODE_ICON.calendar).icon;
               return (
-                <button
-                  key={m.key}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  className={`${styles.mode} ${on ? styles.modeOn : ''}`}
-                  onClick={() => !on && setModeConfirm(m.key)}
-                >
-                  {on && <motion.span layoutId="mode-pill" className={styles.modePill} transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
-                  <m.icon size={20} aria-hidden />
-                  <span className={styles.modeText}>
-                    <strong>{m.label}</strong>
-                    <span className="xs muted">{m.blurb}</span>
-                  </span>
-                  {on && <span className="badge badge-orange">Active</span>}
-                </button>
+                <div key={m.key} className={styles.modeItem}>
+                  <button type="button" role="radio" aria-checked={on} className={`${styles.mode} ${on ? styles.modeOn : ''}`} onClick={() => !on && setModeConfirm(m.key)}>
+                    {on && <motion.span layoutId="mode-pill" className={styles.modePill} transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
+                    <Icon size={20} aria-hidden />
+                    <span className={styles.modeText}>
+                      <strong>{m.label}</strong>
+                      <span className="xs muted">{describeWeek(sched[m.key])}</span>
+                    </span>
+                    {on && <span className="badge badge-orange">Active</span>}
+                  </button>
+                  <button type="button" className={styles.modeEdit} aria-label={`Edit ${modeName(modes, m.key, 'mode')}`} onClick={() => setModeDialog({ mode: m })}>
+                    <Pencil size={16} aria-hidden />
+                  </button>
+                </div>
               );
             })}
           </div>
@@ -232,13 +234,13 @@ export default function ProgramPage() {
         </section>
 
         <section>
-          <div className="between">
+          <div className={styles.sectionHead}>
             <h2 className="section-title">
-              <CalendarRange size={18} aria-hidden style={{ verticalAlign: '-3px' }} /> Weekly schedules
+              <CalendarRange size={18} aria-hidden style={{ display: 'inline', verticalAlign: '-3px' }} /> Weekly schedules
             </h2>
             {schedDirty && (
               <div className="row">
-                <Button size="sm" variant="ghost" onClick={() => setSchedules(null)}>
+                <Button size="sm" variant="ghost" onClick={() => setWeekEdits({})}>
                   Discard
                 </Button>
                 <Button size="sm" variant="primary" icon={Save} loading={savingSched} onClick={saveSchedules}>
@@ -247,31 +249,25 @@ export default function ProgramPage() {
               </div>
             )}
           </div>
-          {MODES.map((m) => (
+          {modes.map((m) => (
             <div key={m.key} className={styles.schedBlock}>
               <span className="eyebrow">
                 {m.label}
                 {mode === m.key ? ' · active' : ''}
               </span>
-              <ScheduleEditor
-                program={program}
-                mode={m.label}
-                schedule={sched?.[m.key]}
+              <WeekEditor
+                templates={program.templates}
+                label={`the ${modeName(modes, m.key)}`}
+                week={sched[m.key]}
                 active={mode === m.key}
-                onChange={(d, id) =>
-                  setSchedules((cur) => {
-                    const base = structuredClone(cur || program.schedules);
-                    base[m.key] = { ...base[m.key], [d]: id };
-                    return base;
-                  })
-                }
+                onChange={(d, id) => setWeekEdits((cur) => ({ ...cur, [m.key]: { ...(cur[m.key] || program.schedules?.[m.key]), [d]: id } }))}
               />
             </div>
           ))}
         </section>
 
         <section>
-          <div className="between">
+          <div className={styles.sectionHead}>
             <h2 className="section-title">Sessions</h2>
             <Button size="sm" variant="glass" icon={Plus} onClick={() => setNewOpen(true)}>
               New session
@@ -279,8 +275,7 @@ export default function ProgramPage() {
           </div>
           <div className={styles.templates}>
             {program.templates.map((t) => {
-              const uni = daysFor(t._id, 'university');
-              const vac = daysFor(t._id, 'vacation');
+              const on = modes.map((m) => [m.label, daysFor(t._id, m.key)]).filter(([, days]) => days.length);
               const muscles = [...new Set(t.blocks.flatMap((b) => b.slots.map((s) => data.exercises.find((e) => String(e._id) === String(s.options[s.selected || 0]))?.primary)).filter(Boolean))];
               return (
                 <Card key={t._id} className={styles.tpl}>
@@ -299,9 +294,7 @@ export default function ProgramPage() {
                         ))}
                       </div>
                       <p className="xs faint" style={{ marginTop: 8 }}>
-                        {uni.length ? `University: ${uni.map((d) => WEEKDAY_LABEL[d].slice(0, 3)).join(', ')}` : 'Not in University'}
-                        {' · '}
-                        {vac.length ? `Vacation: ${vac.map((d) => WEEKDAY_LABEL[d].slice(0, 3)).join(', ')}` : 'Not in Vacation'}
+                        {on.length ? on.map(([label, days]) => `${label}: ${days.map((d) => WEEKDAY_LABEL[d].slice(0, 3)).join(', ')}`).join(' · ') : 'Not on any schedule'}
                       </p>
                     </div>
                     <ChevronRight size={18} className="faint" aria-hidden />
@@ -327,7 +320,7 @@ export default function ProgramPage() {
         onClose={() => setModeConfirm(null)}
         onConfirm={() => switchMode(modeConfirm)}
         loading={busy}
-        title={`Switch to the ${modeConfirm === 'vacation' ? 'Vacation' : 'University'} schedule?`}
+        title={`Switch to ${modeName(modes, modeConfirm)}?`}
         message="From today, planned sessions follow this schedule. Earlier days keep the schedule they had."
         confirmLabel="Switch schedule"
       />
@@ -352,9 +345,23 @@ export default function ProgramPage() {
         loading={busy}
         danger
         title="Restore the default programme?"
-        message="Your sessions and both weekly schedules are replaced with the original 666 Fitness split. Logged workouts, records and custom exercises are not affected."
+        message="Your sessions and the University and Vacation schedules go back to the original 666 Fitness split. Modes you added are kept, but their days with a session you made yourself become rest days. Logged workouts, records and custom exercises are not affected."
         confirmLabel="Restore default"
       />
+      {modeDialog && (
+        <ModeDialog
+          key={modeDialog.mode?.key || 'new'}
+          mode={modeDialog.mode}
+          modes={modes}
+          schedules={sched}
+          templates={program.templates}
+          activeKey={mode}
+          busy={busy}
+          onSave={saveMode}
+          onDelete={removeMode}
+          onClose={() => setModeDialog(null)}
+        />
+      )}
       <Modal
         open={newOpen}
         onClose={() => setNewOpen(false)}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { epley, sessionTotals, exerciseSessionStats } from '../lib/calc/sets.js';
 import { computePRTimeline, checkSetPR, bumpBests } from '../lib/calc/prs.js';
 import { analyzeProgression } from '../lib/calc/overload.js';
-import { plannedTemplateId, modeAt, gymClosed } from '../lib/schedule.js';
+import { plannedTemplateId, modeAt, gymClosed, scheduleModes, modeName, describeWeek } from '../lib/schedule.js';
 import { POYA_DAYS, POYA_THROUGH } from '../data/poya.js';
 import { readiness } from '../lib/calc/recovery.js';
 import { muscleVolume } from '../lib/calc/analytics.js';
@@ -97,6 +97,34 @@ test('schedule modes, vacation Friday rest and overrides', () => {
   assert.equal(modeAt('2026-11-20', profile), 'university');
   assert.equal(plannedTemplateId('2026-12-19', program, profile), 'chest');
   assert.equal(plannedTemplateId('2026-12-18', program, profile, { '2026-12-18': 'chest' }), 'chest');
+});
+
+test('schedule modes: defaults, added and removed ones', () => {
+  assert.deepEqual(scheduleModes({}).map((m) => m.key), ['university', 'vacation']);
+  assert.deepEqual(scheduleModes({ modes: [] }).map((m) => m.key), ['university', 'vacation']);
+  const week = { mon: 'legs', wed: 'push' };
+  const program = { modes: [{ key: 'university', label: 'Semester' }, { key: 'm1', label: 'Exams', archived: true }], schedules: { university: {}, m1: week } };
+  assert.deepEqual(scheduleModes(program).map((m) => m.label), ['Semester']);
+  assert.equal(scheduleModes(program, { archived: true }).length, 2);
+  // A removed mode still decides what was planned on the days that used it.
+  const profile = { scheduleMode: 'university', scheduleModeHistory: [{ mode: 'm1', from: '2026-12-01' }, { mode: 'university', from: '2026-12-15' }] };
+  assert.equal(plannedTemplateId('2026-12-07', program, profile), 'legs');
+  assert.equal(plannedTemplateId('2026-12-21', program, profile), null);
+  assert.equal(modeName(program.modes, 'm1'), 'Exams schedule');
+  assert.equal(modeName(undefined, 'vacation', 'mode'), 'Vacation mode');
+  assert.equal(modeName([{ key: 'a', label: 'Night schedule' }], 'a'), 'Night schedule');
+  assert.equal(modeName(program.modes, 'gone'), 'Other schedule');
+});
+
+test('a week is described by its sessions and rest days', () => {
+  const w = (...days) => Object.fromEntries(days.map((d) => [d, 'x']));
+  assert.equal(describeWeek({}), 'Rest every day');
+  assert.equal(describeWeek(undefined), 'Rest every day');
+  assert.equal(describeWeek(w('mon')), '1 session, 6 rest days');
+  assert.equal(describeWeek(w('mon', 'tue', 'wed', 'thu', 'fri')), '5 sessions, rest Sat and Sun');
+  assert.equal(describeWeek(w('mon', 'tue', 'thu', 'fri')), '4 sessions, rest Wed, Sat and Sun');
+  assert.equal(describeWeek(w('mon', 'tue', 'wed', 'thu', 'sat', 'sun')), '6 sessions, rest Fri');
+  assert.equal(describeWeek(w('mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun')), '7 sessions, no rest day');
 });
 
 test('Poya days are rest days unless a session is put there by hand', () => {

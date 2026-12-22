@@ -3,10 +3,11 @@ import { profileSchema } from '@/lib/validators';
 import { deleteImage } from '@/lib/files';
 import Profile from '@/models/Profile';
 import { loadProfile } from '@/lib/services/account';
+import { listModes } from '@/lib/services/modes';
 
 export const GET = route(async ({ user, today }) => {
-  const profile = await loadProfile(user._id, today);
-  return { email: user.email, profile };
+  const [profile, modes] = await Promise.all([loadProfile(user._id, today), listModes(user._id)]);
+  return { email: user.email, profile, modes };
 });
 
 export const PUT = route(async ({ req, user, today }) => {
@@ -22,5 +23,5 @@ export const PUT = route(async ({ req, user, today }) => {
     await deleteImage(user._id, current.avatarFileId);
   }
   const profile = await Profile.findOneAndUpdate({ user: user._id }, { $set }, { returnDocument: 'after', runValidators: true }).lean();
-  return { email: user.email, profile };
+  return { email: user.email, profile, modes: await listModes(user._id) };
 });

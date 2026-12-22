@@ -2,7 +2,8 @@ import { route, readJson, parse } from '@/lib/api';
 import { programSchema } from '@/lib/validators';
 import { HttpError } from '@/lib/errors';
 import { getActiveProgram } from '@/lib/seed';
-import { EXERCISE_SUMMARY } from '@/lib/services/program';
+import { EXERCISE_SUMMARY, cleanWeek } from '@/lib/services/program';
+import { scheduleModes } from '@/lib/schedule';
 import Program from '@/models/Program';
 import Exercise from '@/models/Exercise';
 
@@ -33,10 +34,14 @@ export const PUT = route(async ({ req, user }) => {
     { $set: { name: body.name, templates: body.templates } },
     { returnDocument: 'after', runValidators: true }
   );
-  // Schedules may only reference templates that still exist.
-  const valid = new Set(updated.templates.map((t) => String(t._id)));
-  const clean = (week) => Object.fromEntries(Object.entries(week).map(([d, id]) => [d, id && valid.has(id) ? id : null]));
-  updated.schedules = { university: clean(body.schedules.university), vacation: clean(body.schedules.vacation) };
+  // Weeks may only reference templates that still exist. A mode missing from the request (an app
+  // opened before it was added) keeps its week, and so does a removed mode that past days use.
+  updated.schedules = Object.fromEntries(
+    scheduleModes(program, { archived: true }).map((m) => {
+      const week = (!m.archived && body.schedules[m.key]) || program.schedules?.[m.key];
+      return [m.key, cleanWeek(week, updated.templates)];
+    })
+  );
   await updated.save();
-  return { program: updated.toObject() };
+  return { program: updated.toObject({ flattenMaps: true }) };
 });
