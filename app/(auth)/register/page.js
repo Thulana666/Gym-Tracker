@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import RegisterForm from './RegisterForm';
 import AuthHero from '../AuthHero';
 import styles from '../auth.module.css';
@@ -9,7 +10,9 @@ export default function RegisterPage() {
     <div className={styles.wrap}>
       <AuthHero />
       <div className={styles.panel}>
-        <RegisterForm />
+        <Suspense>
+          <RegisterForm />
+        </Suspense>
       </div>
     </div>
   );

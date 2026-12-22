@@ -55,9 +55,10 @@ export const GET = route(async ({ user, today }) => {
       }
     : null;
 
-  // Week strip
+  // Week strip. Nothing was planned before the account existed.
+  const accountStart = profile.scheduleModeHistory?.[0]?.from || weekStart;
   const week = rangeKeys(weekStart, weekEnd).map((d) => {
-    const tid = plannedTemplateId(d, program, profile, overrides);
+    const tid = d < accountStart ? null : plannedTemplateId(d, program, profile, overrides);
     const tt = findTemplate(program, tid);
     const done = weekSessions.filter((s) => s.dateKey === d);
     return { dateKey: d, planned: tt ? tt.name : null, closed: gymClosed(d), done: done.length > 0, pr: done.some((s) => s.prCount > 0) };

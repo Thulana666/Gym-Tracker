@@ -16,11 +16,11 @@ export default function LoginForm() {
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [canRegister, setCanRegister] = useState(false);
+  const [open, setOpen] = useState(null); // null until known; false means sign-up needs an invite
 
   useEffect(() => {
     get('/api/auth/status')
-      .then((d) => setCanRegister(d.registrationOpen))
+      .then((d) => setOpen(d.registrationOpen))
       .catch(() => {});
   }, []);
 
@@ -72,9 +72,9 @@ export default function LoginForm() {
           Sign in
         </Button>
       </form>
-      {canRegister && (
+      {open !== null && (
         <p className={styles.alt}>
-          First time here? <Link href="/register">Create the account</Link>
+          {open ? 'First time here?' : 'Have an invite code?'} <Link href="/register">Create your account</Link>
         </p>
       )}
     </div>

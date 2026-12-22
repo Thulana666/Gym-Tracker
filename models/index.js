@@ -19,3 +19,4 @@ export { default as Achievement } from './Achievement.js';
 export { default as Notification } from './Notification.js';
 export { default as ExerciseStat } from './ExerciseStat.js';
 export { default as PushDevice } from './PushDevice.js';
+export { default as Invite } from './Invite.js';

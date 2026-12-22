@@ -79,6 +79,7 @@ All documents carry `user` (ObjectId) and timestamps. Every query filters by `us
 | `recovery_logs` | one per dateKey: sleep, quality, soreness, fatigue, energy, stress, source |
 | `achievements` | unlocked badge + unlockedAt + seen |
 | `notifications` | in-app notifications (PRs, unlocks, sync issues) |
+| `invites` | sign-up codes made by the owner: code, note, maxUses, usedCount, expiresAt (removed by MongoDB after that) |
 | `push_devices` | browsers registered for push: endpoint, keys, `alertAt` (rest end being waited for) |
 | GridFS `uploads` | images (progress photos, avatar, exercise refs); metadata.user enforced on read |
 
@@ -188,8 +189,11 @@ the end of a rest. Two parts cover that:
 
 * bcrypt (12 rounds) password hashes; JWT (HS256, `jose`) in an httpOnly, SameSite=Lax,
   Secure (prod) cookie; `tokenVersion` revokes sessions on password change / "log out all".
-* Account lock for 15 min after 5 failed logins. Registration closes after the first
-  account unless `ALLOW_REGISTRATION=true` (personal app).
+* Account lock for 15 min after 5 failed logins.
+* After the first account, sign-up needs an invite code (`invites`: 10 random characters, a
+  set number of uses, 30 days). The owner, meaning the oldest account, creates and cancels them
+  in Settings. The code is checked before the email, so sign-up does not reveal who has an
+  account. `ALLOW_REGISTRATION=true` opens sign-up to anyone.
 * Mutations require a same-origin `Origin` header + JSON or multipart bodies.
 * Images are stored in GridFS and only served to their owner (`Cache-Control: private, no-cache`
   with an ETag, so the browser re-checks the session before showing a cached copy).

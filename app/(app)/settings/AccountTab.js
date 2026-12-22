@@ -15,6 +15,7 @@ import { loadActive, clearActive } from '@/lib/client/activeWorkout';
 import { clearCachedPages } from '@/lib/client/pwa';
 import { releaseDevice } from '@/lib/client/owner';
 import { forgetPush } from '@/lib/client/push';
+import InvitesCard from './InvitesCard';
 import styles from './settings.module.css';
 
 /** Removes personal data cached on this device. Theme and sidebar preferences stay. */
@@ -150,6 +151,7 @@ export default function AccountTab() {
       <Card title="Signed in as">
         <p className="small">{email}</p>
       </Card>
+      <InvitesCard />
       <PasswordCard />
       <Card title="Sessions" icon={MonitorSmartphone}>
         <div className="stack">

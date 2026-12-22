@@ -25,18 +25,18 @@ export default function Onboarding() {
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState({});
   const [f, setF] = useState({
-    name: 'Thulana De Silva',
+    name: '',
     brand: '666 Fitness',
     age: '',
     sex: 'unspecified',
-    heightCm: '163',
+    heightCm: '',
     weight: '',
     target: '',
     units: 'kg',
     goal: 'lean_bulk',
     trainingStyle: 'Bodybuilding / Hypertrophy',
     experience: 'intermediate',
-    trainingDays: '5–6 days depending on university schedule',
+    trainingDays: '5–6 days a week',
     scheduleMode: 'university',
     cMin: '8',
     cMax: '12',

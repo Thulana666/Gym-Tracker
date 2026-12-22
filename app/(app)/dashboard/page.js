@@ -313,8 +313,8 @@ function BodyCard({ d, onLog }) {
             <div className="stat">
               <span className="stat-label">Height</span>
               <span className="stat-value sm">
-                {b.heightCm}
-                <small>cm</small>
+                {b.heightCm ?? '—'}
+                {b.heightCm ? <small>cm</small> : null}
               </span>
             </div>
             <div className="stat">
