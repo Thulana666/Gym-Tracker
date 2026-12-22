@@ -431,6 +431,16 @@ export default function LiveWorkout() {
     router.replace('/workout');
   };
 
+  // Keeps the current exercise's chip visible in the strip. Only the strip scrolls, never the page.
+  const navRef = useRef(null);
+  const focus = w?.focus;
+  useEffect(() => {
+    const strip = navRef.current;
+    const chip = strip?.children[focus];
+    if (!chip) return;
+    strip.scrollTo({ left: chip.offsetLeft - (strip.clientWidth - chip.offsetWidth) / 2, behavior: document.documentElement.dataset.motion === 'full' ? 'smooth' : 'auto' });
+  }, [focus]);
+
   const nav = useMemo(
     () =>
       (w?.entries || []).map((e) => {
@@ -471,6 +481,8 @@ export default function LiveWorkout() {
     );
 
   const trackRpe = !!w.settings?.trackRpe;
+  const { done, open } = progressCounts(w);
+  const total = done + open;
 
   return (
     <div className={styles.live}>
@@ -481,7 +493,7 @@ export default function LiveWorkout() {
         <div className={styles.liveTitle}>
           <strong className="truncate">{w.templateName}</strong>
           <span className="xs muted">
-            <Clock w={w} /> {w.pausedAt ? '· paused' : ''}
+            <Clock w={w} /> {w.pausedAt ? '· paused' : ''} {total > 0 && `· ${done}/${total} sets`}
           </span>
         </div>
         <button type="button" className={styles.iconBtn} onClick={() => setRestOpen(true)} aria-label="Start a rest timer">
@@ -493,9 +505,14 @@ export default function LiveWorkout() {
         <Button size="sm" variant="primary" icon={Flag} onClick={() => setFinishing(true)}>
           Finish
         </Button>
+        {total > 0 && (
+          <span className={styles.liveProgress} role="progressbar" aria-label="Sets completed" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
+            <span style={{ transform: `scaleX(${done / total})` }} />
+          </span>
+        )}
       </header>
 
-      <nav className={styles.exNav} aria-label="Exercises">
+      <nav className={styles.exNav} aria-label="Exercises" ref={navRef}>
         {nav.map((n, i) => (
           <button
             key={n.uid}

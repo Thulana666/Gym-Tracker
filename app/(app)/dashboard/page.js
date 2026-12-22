@@ -111,7 +111,7 @@ function TodayCard({ d }) {
   if (done.length) {
     const s = done[0];
     return (
-      <Card hero className={styles.today}>
+      <Card hero className={`${styles.today} sheen`}>
         <span className="eyebrow">Today</span>
         <div className={styles.todayDone}>
           <span className={styles.doneIcon}>
@@ -168,7 +168,7 @@ function TodayCard({ d }) {
     );
   }
   return (
-    <Card hero className={styles.today}>
+    <Card hero className={`${styles.today} sheen`}>
       <span className="eyebrow">Today&apos;s workout</span>
       <h2 className={styles.todayTitle}>{t.name}</h2>
       {t.sections?.length > 0 && <p className="muted small">{t.sections.join(' · ')}</p>}
@@ -378,7 +378,7 @@ function MeasuresCard({ d }) {
   return (
     <Card title="Measurements" icon={Ruler} action={<Link href="/body" className="xs muted">Body analytics</Link>}>
       {!rows.length ? (
-        <EmptyState icon={Ruler} title="No measurements yet" action={<Link href="/body?tab=measure" className="btn btn-glass btn-sm">Add measurements</Link>}>
+        <EmptyState icon={Ruler} title="No measurements yet" action={<Link href="/body?tab=measurements" className="btn btn-glass btn-sm">Add measurements</Link>}>
           Chest, arms, waist, thighs and calves tell you where the weight is going.
         </EmptyState>
       ) : (
@@ -451,7 +451,7 @@ const KIND = { measured: ['Measured', 'badge-blue'], estimate: ['Estimate', 'bad
 function InsightsCard({ d }) {
   if (!d.insights?.length) return null;
   return (
-    <Card title="Insights" icon={Lightbulb} action={<Link href="/progress" className="xs muted">More</Link>}>
+    <Card title="Insights" icon={Lightbulb} action={<Link href="/progress?tab=insights" className="xs muted">Smart insights</Link>}>
       <ul className={styles.insights}>
         {d.insights.map((it, i) => (
           <li key={i}>

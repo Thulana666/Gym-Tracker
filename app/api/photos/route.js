@@ -9,6 +9,8 @@ export const GET = route(async ({ user }) => {
   return { items };
 });
 
+const optionalNumber = (v) => (v == null || v === '' ? undefined : Number(v));
+
 export const POST = route(async ({ req, user }) => {
   const form = await req.formData().catch(() => null);
   if (!form) throw new HttpError(400, 'Expected a multipart form upload.');
@@ -16,6 +18,8 @@ export const POST = route(async ({ req, user }) => {
     dateKey: form.get('dateKey'),
     category: form.get('category'),
     note: form.get('note') || '',
+    weightKg: optionalNumber(form.get('weightKg')),
+    milestone: form.get('milestone') || undefined,
   });
   const fileId = await saveImage(user._id, form.get('file'), 'progress');
   const item = await ProgressPhoto.create({

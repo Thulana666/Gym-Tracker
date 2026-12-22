@@ -636,6 +636,7 @@ html[data-theme='light'] .card.hero {
   border-radius: inherit;
   background: var(--grad-brand);
   transform-origin: left;
+  transition: width var(--dur-3) var(--ease-out);
 }
 
 /* ---------- Disclaimer / notes ---------- */

@@ -3,6 +3,8 @@
   inset: 0;
   z-index: 100;
   display: grid;
+  /* Never wider than the screen, however wide a scrolling row inside the dialog is. */
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: var(--s-4);
 }
@@ -72,6 +74,7 @@
 }
 .foot {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: var(--s-2);
   padding: var(--s-4) var(--s-5) calc(var(--s-4) + var(--safe-bottom));

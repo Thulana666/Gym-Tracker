@@ -48,6 +48,7 @@ export default function ExercisePicker({ open, onClose, onPick, title = 'Add exe
       onClose={onClose}
       title={title}
       size="md"
+      quietOnTouch
       footer={
         <>
           <span className="xs muted grow">{picked.length === 2 ? 'Two selected: added as a superset' : picked.length ? '1 selected' : max > 1 ? 'Pick one, or two for a superset' : ''}</span>
@@ -60,7 +61,7 @@ export default function ExercisePicker({ open, onClose, onPick, title = 'Add exe
       <div className="stack">
         <div className={styles.search}>
           <Search size={16} aria-hidden />
-          <input className="input" placeholder="Search exercises" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search exercises" autoFocus />
+          <input className="input" placeholder="Search exercises" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search exercises" />
         </div>
         <div className={styles.chipRow}>
           <button type="button" className="chip" aria-pressed={!muscle} onClick={() => setMuscle('')}>
@@ -88,7 +89,7 @@ export default function ExercisePicker({ open, onClose, onPick, title = 'Add exe
                 <li key={ex._id}>
                   <button type="button" className={`${styles.pickItem} ${on ? styles.pickOn : ''}`} onClick={() => toggle(ex)} aria-pressed={on}>
                     <span className="grow">
-                      <strong className="small">{ex.name}</strong>
+                      <strong className={`small ${styles.pickName}`}>{ex.name}</strong>
                       <span className="xs muted">
                         {' '}
                         {MUSCLE_LABEL[ex.primary]} · {EQUIPMENT_LABEL[ex.equipment] || ex.equipment}

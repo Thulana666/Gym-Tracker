@@ -8,6 +8,8 @@ const ExerciseSchema = new Schema(
     name: { type: String, required: true, maxlength: 100, trim: true },
     primary: { type: String, enum: MUSCLE_KEYS, required: true },
     secondary: [{ type: String, enum: MUSCLE_KEYS }],
+    // The athlete's own share of a set per helping muscle. Muscles not listed use the half-set default.
+    involvement: { type: [{ _id: false, muscle: { type: String, enum: MUSCLE_KEYS, required: true }, factor: { type: Number, min: 0, max: 1, required: true } }], default: undefined },
     equipment: { type: String, default: 'none' },
     category: { type: String, enum: CATEGORIES, default: 'isolation' },
     difficulty: { type: String, enum: DIFFICULTIES, default: 'intermediate' },

@@ -1,7 +1,8 @@
 'use client';
+import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Segmented } from '@/components/ui/Form';
-import { PageHeader } from '@/components/ui/Feedback';
+import { CardsSkeleton, PageHeader } from '@/components/ui/Feedback';
 import { RANGES } from '@/lib/constants';
 import Overview from './Overview';
 import OverloadTab from './OverloadTab';
@@ -10,8 +11,11 @@ import MusclesTab from './MusclesTab';
 import StrengthTab from './StrengthTab';
 import styles from './progress.module.css';
 
+const InsightsTab = dynamic(() => import('./InsightsTab'), { loading: () => <CardsSkeleton count={4} h={220} /> });
+
 const TABS = [
   { value: 'overview', label: 'Overview' },
+  { value: 'insights', label: 'Smart insights' },
   { value: 'overload', label: 'Overload' },
   { value: 'strength', label: 'Strength' },
   { value: 'records', label: 'Records' },
@@ -40,6 +44,7 @@ export default function ProgressView() {
         )}
       </div>
       {tab === 'overview' && <Overview range={range} />}
+      {tab === 'insights' && <InsightsTab />}
       {tab === 'overload' && <OverloadTab />}
       {tab === 'strength' && <StrengthTab range={range} initialId={params.get('exercise')} onPick={(id) => go({ exercise: id })} />}
       {tab === 'records' && <RecordsTab />}

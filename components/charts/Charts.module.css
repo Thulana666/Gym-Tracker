@@ -23,7 +23,20 @@
   font-size: var(--fs-md);
   letter-spacing: -0.01em;
 }
+.frameHead > :last-child {
+  flex: none;
+}
+@media (max-width: 600px) {
+  /* A range picker does not fit beside the title: it goes on its own row. */
+  .frameHead:has([role='tablist']) {
+    flex-direction: column;
+  }
+  .frameHead:has([role='tablist']) > :last-child {
+    max-width: 100%;
+  }
+}
 .viewToggle {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;

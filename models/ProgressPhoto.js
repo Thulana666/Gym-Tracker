@@ -9,6 +9,8 @@ const ProgressPhotoSchema = new Schema(
     width: Number,
     height: Number,
     note: { type: String, default: '', maxlength: 300 },
+    weightKg: { type: Number, min: 25, max: 300 },
+    milestone: { type: String, maxlength: 80 },
   },
   { timestamps: true }
 );

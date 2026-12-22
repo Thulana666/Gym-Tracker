@@ -11,6 +11,7 @@ import { PageHeader, CardsSkeleton, ErrorState, Stat } from '@/components/ui/Fee
 import { useToast } from '@/components/ui/Toast';
 import { ChartFrame, TrendChart } from '@/components/charts/Charts';
 import ExerciseForm from '@/components/exercises/ExerciseForm';
+import ExerciseCompare from '@/components/exercises/ExerciseCompare';
 import WeightHint from '@/components/workout/WeightHint';
 import { useApi, invalidate } from '@/lib/client/useApi';
 import { put, del, api } from '@/lib/client/api';
@@ -19,7 +20,7 @@ import { useUnits } from '@/components/app/ProfileContext';
 import { MUSCLE_LABEL, EQUIPMENT_LABEL, RANGES } from '@/lib/constants';
 import { PR_LABEL } from '@/lib/calc/prs';
 import { kgToDisplay, round, fmtNumber } from '@/lib/units';
-import { fmtDate } from '@/lib/dates';
+import { fmtDate, rangeStart, todayKey } from '@/lib/dates';
 import styles from '@/components/exercises/exercises.module.css';
 
 function ExLink({ e }) {
@@ -40,7 +41,7 @@ export default function ExerciseDetail({ params }) {
   const u = useUnits();
   const [range, setRange] = useState('90d');
   const { data, error, loading, reload, mutate } = useApi(`/api/exercises/${id}`);
-  const hist = useApi(`/api/exercises/${id}/history?range=${range}`);
+  const hist = useApi(`/api/exercises/${id}/history?range=all`);
   const [editing, setEditing] = useState(false);
   const [variation, setVariation] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
@@ -107,7 +108,10 @@ export default function ExerciseDetail({ params }) {
     }
   };
 
-  const series = (hist.data?.series || []).map((p) => ({ ...p, topWeight: w(p.topWeight), e1rm: w(p.e1rm), volume: Math.round(kgToDisplay(p.volume, u)) }));
+  // The whole history is loaded once; the chart shows the part inside the chosen range.
+  const history = hist.data?.series || [];
+  const chartFrom = rangeStart(todayKey(), RANGES.find((r) => r.key === range)?.days);
+  const series = history.filter((p) => p.dateKey >= chartFrom).map((p) => ({ ...p, topWeight: w(p.topWeight), e1rm: w(p.e1rm), volume: Math.round(kgToDisplay(p.volume, u)) }));
   const weighted = ex.loadType === 'weighted';
   const prs = hist.data?.prs || [];
   // Listed alternatives first, then same-muscle exercises of the same type (compound for compound).
@@ -192,6 +196,8 @@ export default function ExerciseDetail({ params }) {
               />
             </ChartFrame>
           </Card>
+
+          <ExerciseCompare series={history} prs={prs} loadType={ex.loadType} units={u} />
 
           {prs.length > 0 && (
             <Card title="Record timeline" icon={Trophy}>

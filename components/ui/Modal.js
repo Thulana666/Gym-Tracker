@@ -19,9 +19,10 @@ function useLockScroll(open) {
 
 /**
  * Frosted-glass dialog. On phones it becomes a bottom sheet (drag down to dismiss).
- * Escape closes; focus moves into the dialog and returns afterwards.
+ * Escape closes; focus moves into the dialog and returns afterwards. `quietOnTouch` keeps the
+ * phone keyboard closed until a field is tapped, for dialogs that start with something to read or pick.
  */
-export function Modal({ open, onClose, title, children, footer, size = 'md', sheet = true, dismissible = true }) {
+export function Modal({ open, onClose, title, children, footer, size = 'md', sheet = true, dismissible = true, quietOnTouch = false }) {
   const id = useId();
   const panel = useRef(null);
   const lastFocus = useRef(null);
@@ -30,9 +31,9 @@ export function Modal({ open, onClose, title, children, footer, size = 'md', she
   // Callers usually pass a new onClose arrow on every render. Read it through a ref so the
   // effect below runs only when the dialog opens or closes: re-running it on each keystroke
   // moved focus out of the dialog and back, which closed and reopened phone keyboards.
-  const latest = useRef({ onClose, dismissible });
+  const latest = useRef({ onClose, dismissible, quietOnTouch });
   useEffect(() => {
-    latest.current = { onClose, dismissible };
+    latest.current = { onClose, dismissible, quietOnTouch };
   });
   useLockScroll(open);
   useEffect(() => {
@@ -41,7 +42,8 @@ export function Modal({ open, onClose, title, children, footer, size = 'md', she
     const t = setTimeout(() => {
       // Leave focus alone if the user already tapped into a field.
       if (panel.current?.contains(document.activeElement)) return;
-      const el = panel.current?.querySelector('[autofocus], input, select, textarea, button:not([data-close])');
+      const quiet = latest.current.quietOnTouch && window.matchMedia('(pointer: coarse)').matches;
+      const el = quiet ? null : panel.current?.querySelector('[autofocus], input, select, textarea, button:not([data-close])');
       (el || panel.current)?.focus?.();
     }, 60);
     const onKey = (e) => e.key === 'Escape' && latest.current.dismissible && latest.current.onClose?.();

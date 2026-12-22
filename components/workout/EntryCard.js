@@ -24,8 +24,11 @@ import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Textarea, Stepper } from '@/components/ui/Form';
 import { CheckDraw } from '@/components/ui/Motion';
-import { previousSets, newSet, addWorkingSet } from '@/lib/client/workoutState';
-import { kgToDisplay, round } from '@/lib/units';
+import { previousSets, newSet, addWorkingSet, liveComparison } from '@/lib/client/workoutState';
+import { statsOfSets } from '@/lib/calc/compare';
+import Delta from '@/components/exercises/Delta';
+import compare from '@/components/exercises/compare.module.css';
+import { displayToKg, fmtNumber, kgToDisplay, round } from '@/lib/units';
 import { fmtDate } from '@/lib/dates';
 import { MUSCLE_LABEL } from '@/lib/constants';
 import WeightHint from './WeightHint';
@@ -45,8 +48,46 @@ function prevText(stage, units) {
   return w ? `${w}×${stage.reps}` : `${stage.reps}`;
 }
 
+/** What changed against the same set last time, once the set is ticked off. */
+function SetDelta({ stage, prev, units }) {
+  if (!prev) return null;
+  const kg = round((displayToKg(Number(stage.weight) || 0, units) || 0) - (prev.weightKg || 0), 1);
+  const reps = (Number(stage.reps) || 0) - prev.reps;
+  if (kg) return <Delta value={kgToDisplay(kg, units)} />;
+  return <Delta value={reps} unit={reps ? (Math.abs(reps) === 1 ? 'rep' : 'reps') : ''} />;
+}
+
+/** One quiet line under the sets: last session's totals, then the running comparison. */
+function LiveCompare({ entry, prefill, units }) {
+  return entry.exercises.map((x, i) => {
+    if (x.loadType === 'duration') return null;
+    const last = statsOfSets(previousSets(prefill, x.exerciseId), x.loadType);
+    if (!last) return null;
+    const c = liveComparison(entry, i, prefill, units);
+    const weighted = x.loadType === 'weighted';
+    const disp = (kg) => kgToDisplay(kg, units);
+    return (
+      <p key={x.exerciseId + i} className={compare.live}>
+        {entry.exercises.length > 1 && <b>{LETTERS[i]}</b>}
+        {c ? (
+          <>
+            <span>{c.sets === 1 ? 'Set 1' : `First ${c.sets} sets`} vs last time</span>
+            {c.metrics.topWeight.diff !== 0 && <Delta value={disp(c.metrics.topWeight.diff)} unit={`${units} top`} />}
+            <Delta value={c.metrics.reps.diff} unit={Math.abs(c.metrics.reps.diff) === 1 ? 'rep' : 'reps'} same="same reps" />
+            {weighted && c.metrics.volume.diff !== 0 && <Delta value={disp(c.metrics.volume.diff)} unit={`${units} volume`} decimals={0} />}
+          </>
+        ) : (
+          <span>
+            Last time: {last.sets} {last.sets === 1 ? 'set' : 'sets'}, {last.reps} reps{weighted ? `, ${fmtNumber(disp(last.volume))} ${units} volume` : ''}
+          </span>
+        )}
+      </p>
+    );
+  });
+}
+
 /** Inputs for one exercise within a set: top stage, optional RIR/RPE, and drop stages. */
-function PartInputs({ part, partIndex, entry, prev, units, onChange, trackRpe, superset, placeholder, loadType }) {
+function PartInputs({ part, partIndex, entry, prev, done, units, onChange, trackRpe, superset, placeholder, loadType }) {
   const setStage = (j, key, val) =>
     onChange((s) => {
       s.parts[partIndex].stages[j][key] = clean(val, key === 'weight');
@@ -58,6 +99,7 @@ function PartInputs({ part, partIndex, entry, prev, units, onChange, trackRpe, s
       {superset && <span className={styles.partLetter}>{LETTERS[partIndex]}</span>}
       <span className={styles.prev} title="Last time">
         {prevText(prev?.stages?.[0], units)}
+        {done && <SetDelta stage={part.stages[0]} prev={prev?.stages?.[0]} units={units} />}
       </span>
       <label className={styles.cell}>
         <span className="sr-only">
@@ -170,6 +212,7 @@ function SetRow({ entry, set, label, workIndex, prevByPart, units, onChange, onC
             partIndex={i}
             entry={entry}
             prev={set.isWarmup ? null : prevByPart[i]?.[workIndex]}
+            done={set.completed}
             units={units}
             onChange={onChange}
             trackRpe={trackRpe}
@@ -348,8 +391,8 @@ export default function EntryCard({
                 <span className={`${styles.part} ${superset ? styles.partRound : ''}`}>
                   {superset && <span className={styles.partLetter} />}
                   <span className={styles.prev}>Last</span>
-                  <span className={styles.cellHead}>{units}</span>
-                  <span className={styles.cellHead}>Reps</span>
+                  <span className={styles.cellHead}>{entry.exercises.every((x) => x.loadType === 'bodyweight') ? `+${units}` : units}</span>
+                  <span className={styles.cellHead}>{entry.exercises.every((x) => x.loadType === 'duration') ? 'Sec' : 'Reps'}</span>
                   <span className={`${styles.cellHead} ${styles.small}`}>{trackRpe ? 'RPE' : 'RIR'}</span>
                 </span>
               </span>
@@ -373,6 +416,7 @@ export default function EntryCard({
                 />
               ))}
             </AnimatePresence>
+            <LiveCompare entry={entry} prefill={prefill} units={units} />
             <div className={styles.entryActions}>
               <button type="button" className={styles.addSet} onClick={() => onUpdate((e) => addWorkingSet(e, prefill, units))}>
                 <Plus size={15} /> Add set
@@ -506,13 +550,13 @@ export default function EntryCard({
 
       {/* Exercise info */}
       <Modal open={!!info} onClose={() => setInfo(null)} title={exerciseInfo?.[info]?.name || entry.exercises.find((x) => x.exerciseId === info)?.name} size="md">
-        {info && <ExerciseInfo ex={exerciseInfo?.[info]} snapshot={entry.exercises.find((x) => x.exerciseId === info)} bests={prefill?.[info]?.bests} units={units} />}
+        {info && <ExerciseInfo ex={exerciseInfo?.[info]} snapshot={entry.exercises.find((x) => x.exerciseId === info)} bests={prefill?.[info]?.bests} history={prefill?.[info]?.history} units={units} />}
       </Modal>
     </Reorder.Item>
   );
 }
 
-function ExerciseInfo({ ex, snapshot, bests, units }) {
+function ExerciseInfo({ ex, snapshot, bests, history, units }) {
   const e = ex || snapshot;
   if (!e) return null;
   return (
@@ -535,6 +579,21 @@ function ExerciseInfo({ ex, snapshot, bests, units }) {
               e1RM {round(kgToDisplay(bests.maxE1rm, units), 1)} {units}
             </span>
           )}
+        </div>
+      )}
+      {history?.length > 0 && (
+        <div>
+          <h4 className="small" style={{ marginBottom: 6 }}>
+            Recent sessions
+          </h4>
+          <ul className={styles.recent}>
+            {[...history].reverse().map((h) => (
+              <li key={h.sessionId}>
+                <span className="xs muted">{fmtDate(h.dateKey)}</span>
+                <span className="mono xs">{h.sets.map((s) => prevText(s, units)).join('  ')}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       {ex?.instructions?.length > 0 && (

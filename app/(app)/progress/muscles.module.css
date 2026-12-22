@@ -1,0 +1,134 @@
+.weekNav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.weekNav > button {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--text-2);
+}
+.weekNav > button:hover:not(:disabled) {
+  background: var(--glass-highlight);
+  color: var(--text);
+}
+.weekNav > button:disabled {
+  opacity: 0.3;
+}
+.weekNav > span {
+  min-width: 132px;
+  display: grid;
+  justify-items: center;
+  line-height: 1.25;
+}
+.cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4);
+  align-items: start;
+}
+.shareList {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 6px;
+}
+.shareList li {
+  display: flex;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+/* Muscles × weekdays */
+.gridWrap {
+  overflow-x: auto;
+}
+.grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: var(--fs-xs);
+}
+.grid th {
+  font-weight: 500;
+  color: var(--muted);
+  text-align: center;
+  padding: 2px 0;
+}
+.grid thead th:first-child,
+.grid tbody th {
+  text-align: left;
+  white-space: nowrap;
+  padding-right: 6px;
+}
+.grid tbody th {
+  color: var(--text-2);
+}
+.grid abbr {
+  text-decoration: none;
+}
+.grid .todayCol {
+  color: var(--orange);
+}
+.grid td {
+  padding: 0;
+  text-align: center;
+}
+.heat {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 27px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--series-1) calc(var(--heat) * 100%), var(--surface-2));
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: background var(--dur-3) var(--ease-out);
+}
+.grid .days {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pick {
+  max-width: 240px;
+}
+
+.attention {
+  list-style: none;
+  display: grid;
+  margin-top: 6px;
+}
+.attention li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.attention li:first-child {
+  border-top: 0;
+}
+.attention b {
+  font-family: var(--font-display);
+}
+.attention li > :last-child {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 960px) {
+  .cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

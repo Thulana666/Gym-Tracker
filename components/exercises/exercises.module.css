@@ -9,6 +9,36 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+/* Type and load: each needs room for three choices, so they share a full row, or stack on phones. */
+.choices {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--s-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+}
+/* Two ordinary fields of the form grid; side by side on phones. */
+.reps {
+  display: contents;
+}
+@media (max-width: 640px) {
+  .reps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-3);
+  }
+  .chipWrap {
+    gap: 8px;
+  }
+  .chipWrap :global(.chip) {
+    height: 36px;
+    padding: 0 14px;
+    font-size: var(--fs-sm);
+  }
+  .shares button[type='button'] {
+    height: 36px;
+    min-width: 44px;
+  }
+}
 
 /* ---------- Library ---------- */
 .toolbar {
@@ -219,7 +249,7 @@
 }
 @media (max-width: 1100px) {
   .detailGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 760px) {
@@ -229,4 +259,17 @@
   .list {
     grid-template-columns: 1fr;
   }
+}
+
+/* Share of a set per helping muscle */
+.shares {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.shares li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }

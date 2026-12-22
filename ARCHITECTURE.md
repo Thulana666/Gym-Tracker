@@ -31,7 +31,7 @@ app/
   (app)/history             calendar + training history
   (app)/program/…           schedule modes, weekly schedule, template editor
   (app)/exercises/…         library + detail
-  (app)/progress            overload, PRs, strength, muscle volume, insights
+  (app)/progress            overload, PRs, strength, muscle volume, smart insights
   (app)/body                weight, measurements, composition, progress photos
   (app)/nutrition | cardio | recovery | achievements | settings
   api/…                     route handlers (see §4)
@@ -62,14 +62,14 @@ All documents carry `user` (ObjectId) and timestamps. Every query filters by `us
 |---|---|
 | `users` | email, passwordHash (bcrypt), tokenVersion, failedLogins, lockUntil |
 | `profiles` | 1:1 with user. name, avatarFileId, age, sex (optional), heightCm, startWeightKg, targetWeightKg, goal, experience, units, scheduleMode, scheduleModeHistory[{mode, from}], repRanges, restDefaults, nutritionTargets, prefs (animations, theme, sound, vibration, autoRest, wakeLock, progressionSessions), onboarded |
-| `exercises` | per-user library (seeded copy, fully editable). name, primary, secondary[], equipment, category, difficulty, loadType, repMin/Max, increment, instructions[], tips[], mistakes[], variations[], alternatives[], notes, favorite, imageFileId, isCustom, archived |
+| `exercises` | per-user library (seeded copy, fully editable). name, primary, secondary[], equipment, category, difficulty, loadType, repMin/Max, increment, instructions[], tips[], mistakes[], variations[], alternatives[], involvement[{muscle, factor}] (optional, only shares other than ½), notes, favorite, imageFileId, isCustom, archived |
 | `programs` | active programme. templates[] (embedded), schedules.university/vacation {mon…sun: templateId \| null} |
 | `schedule_overrides` | date → templateId or rest (reschedule) |
 | `workout_sessions` | **snapshot** of a performed workout (see below). Unique `{user, clientId}` |
 | `personal_records` | PR events rebuilt from history per exercise |
 | `recommendations` | accepted / rejected overload suggestions |
 | `body_measurements` | dateKey, weightKg, 14 circumferences, composition fields (all optional) |
-| `progress_photos` | dateKey, category, fileId (GridFS), note |
+| `progress_photos` | dateKey, category, fileId (GridFS), note, optional weightKg and milestone |
 | `foods` | built-in (user = null) + custom foods, nutrition per 100 g, optional serving |
 | `nutrition_logs` | dateKey, meal, foodId/name snapshot, grams, macros snapshot; water entries |
 | `saved_meals`, `meal_plans` | meal templates and weekday plans |
@@ -111,6 +111,7 @@ program (GET/PUT)  program/mode (PUT)          schedule/overrides (GET/POST/DELE
 exercises (GET/POST)  exercises/[id] (GET/PUT/DELETE)  exercises/[id]/history
 workouts (GET/POST idempotent)  workouts/[id] (GET/PUT/DELETE)  workouts/prefill
 progress/overload  progress/recommendations  records  analytics  insights  dashboard
+analytics/muscles (26 weeks of sets per muscle and day)   insights/report (Smart insights)
 body/measurements[/id]   photos (GET/POST multipart)  photos/[id]  files/[id]
 nutrition/foods  nutrition/logs[/id]  nutrition/meals[/id][/log]  nutrition/plan[/apply]
 nutrition/copy  nutrition/summary
@@ -167,8 +168,17 @@ the end of a rest. Two parts cover that:
 * Double progression: when every working set at the current weight reaches the top of the
   rep range (for N consecutive sessions, default 1), suggest + increment (equipment based:
   2.5 kg barbell/machine/cable, 2 kg dumbbell, 4 kg kettlebell). Accept / reject is stored.
-* Muscle volume: primary muscle = 1 direct set; each secondary = 0.5 indirect set; reported
-  separately.
+* Muscle volume: primary muscle = 1 direct set; each secondary = 0.5 indirect set unless the
+  exercise stores another share; reported separately. Indirect sets are labelled an estimate.
+  The share is read from the exercise, so changing it also applies to past sessions; the
+  recorded sets never change.
+* Comparison (`lib/calc/compare.js`): sessions are compared set by set, warm-ups left out. The
+  live workout compares only the sets done so far with the same sets last time.
+* Trends (`lib/calc/trends.js`): an exercise needs 3 sessions before it is called improving,
+  steady or below earlier sessions.
+* Smart insights (`lib/calc/assistant.js`): rules over the last 91 days, no AI service. Each
+  item is measured, an estimate or a suggestion; a section without enough records says what
+  it needs. Nothing in it changes the programme.
 * Readiness: weighted score from the latest recovery check-in; labelled as an estimate,
   not a diagnosis.
 

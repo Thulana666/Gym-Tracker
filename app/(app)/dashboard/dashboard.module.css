@@ -48,6 +48,42 @@
 .grid > div > * {
   flex: 1;
 }
+
+/* Depth: soft brand light behind the cards, a lit top edge on the glass, one reflection on hover.
+   The glass tokens turn solid on slow devices and with animations off, and this follows them. */
+.grid {
+  position: relative;
+  isolation: isolate;
+}
+.grid::before {
+  content: '';
+  position: absolute;
+  inset: -40px 0 auto;
+  height: 720px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(closest-side, rgba(255, 90, 31, 0.15), rgba(255, 90, 31, 0.05) 55%, transparent) left top / 62% 78% no-repeat,
+    radial-gradient(closest-side, rgba(255, 48, 48, 0.11), rgba(255, 48, 48, 0.035) 55%, transparent) right bottom / 58% 82% no-repeat;
+}
+.grid > div > :global(.card) {
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 40px 48px -44px var(--glass-highlight),
+    var(--shadow-1);
+  transition:
+    border-color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-3) var(--ease-out);
+}
+@media (hover: hover) {
+  .grid > div > :global(.card):hover {
+    border-color: var(--line-2);
+    box-shadow:
+      inset 0 1px 0 var(--glass-highlight),
+      inset 0 40px 48px -44px var(--glass-highlight),
+      var(--shadow-2);
+  }
+}
 .span5 {
   grid-column: span 5;
 }

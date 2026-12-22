@@ -1,0 +1,114 @@
+.cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4);
+  align-items: start;
+}
+.needs {
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  border: 1px dashed var(--line-2);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.week {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+}
+.week dt {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.week dd {
+  margin: 2px 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.lifts {
+  list-style: none;
+  display: grid;
+}
+.lifts a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px auto;
+  gap: 12px;
+  align-items: center;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.lifts li:first-child a {
+  border-top: 0;
+}
+.lifts a:hover .liftName {
+  color: var(--orange);
+}
+.liftName {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+.liftNum {
+  display: grid;
+  justify-items: end;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px 24px;
+}
+.groups ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.groups li {
+  display: grid;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+.groups li a:hover {
+  color: var(--orange);
+}
+.groupHead {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.up svg {
+  color: var(--green);
+}
+.flat svg {
+  color: var(--muted);
+}
+.down svg {
+  color: var(--amber);
+}
+
+@media (max-width: 960px) {
+  .cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .week {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .week {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lifts a {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .spark {
+    display: none;
+  }
+}

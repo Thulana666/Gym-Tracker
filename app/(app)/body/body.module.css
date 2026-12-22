@@ -183,6 +183,20 @@
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
   pointer-events: none;
 }
+.sliderKnob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  color: #171717;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+  transform: translate(-50%, -50%);
+}
 .sliderTag {
   position: absolute;
   top: 10px;
@@ -208,8 +222,81 @@
   cursor: ew-resize;
   margin: 0;
 }
-.sliderRange:focus-visible + * {
+.sliderRange:focus-visible + .sliderLine .sliderKnob {
+  outline: 3px solid var(--orange);
+}
+
+/* Upload sources: the camera button only helps on a touch device */
+.sources {
+  display: flex;
+  gap: 8px;
+}
+.sources label {
+  flex: 1;
+  cursor: pointer;
+}
+.sources label:focus-within {
   outline: 2px solid var(--orange);
+}
+@media (hover: hover) and (pointer: fine) {
+  .sources {
+    display: none;
+  }
+}
+
+/* Timeline details */
+select.month {
+  width: auto;
+  min-height: 32px;
+  height: 32px;
+  padding: 0 34px 0 12px;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-xs);
+}
+.poses {
+  flex-basis: 100%;
+}
+.milestone {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  max-width: calc(100% - 16px);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--r-pill);
+  background: rgba(0, 0, 0, 0.68);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+.milestone svg {
+  flex: none;
+  color: var(--orange);
+}
+.milestoneText {
+  display: block;
+  font-weight: 600;
+  color: var(--orange);
+}
+.photoNote {
+  margin-top: 6px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.comparePick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.side figcaption > span {
+  display: block;
+}
+.side figure {
+  align-content: start;
 }
 
 @media (max-width: 900px) {
@@ -218,6 +305,12 @@
   }
 }
 @media (max-width: 600px) {
+  .comparePick {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .comparePick > :first-child {
+    grid-column: 1 / -1;
+  }
   .formGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

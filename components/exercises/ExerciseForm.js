@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/Button';
 import { Input, NumberInput, Select, Textarea, Segmented } from '@/components/ui/Form';
 import { useToast } from '@/components/ui/Toast';
 import { post, put } from '@/lib/client/api';
-import { MUSCLES, EQUIPMENT, DIFFICULTIES } from '@/lib/constants';
+import { MUSCLES, MUSCLE_LABEL, EQUIPMENT, DIFFICULTIES } from '@/lib/constants';
+import { DEFAULT_FACTOR, FACTORS } from '@/lib/calc/muscles';
 import styles from './exercises.module.css';
 
 const lines = (s) =>
@@ -14,12 +15,17 @@ const lines = (s) =>
     .map((x) => x.trim())
     .filter(Boolean);
 
+const SHARE = { 0.25: '¼', 0.5: '½', 0.75: '¾', 1: 'Full' };
+/** The usual shares, plus a stored one that is not among them (e.g. from an edited backup). */
+const shareOptions = (stored) => [...new Set([...FACTORS, stored ?? DEFAULT_FACTOR])].sort((a, b) => a - b).map((v) => ({ value: v, label: SHARE[v] || String(v) }));
+
 function initial(ex, variationOf, defaultName, defaultMuscle) {
   const base = ex || variationOf || {};
   return {
     name: ex ? ex.name : variationOf ? `${variationOf.name} (variation)` : defaultName || '',
     primary: base.primary || defaultMuscle || 'chest',
     secondary: base.secondary || [],
+    factors: Object.fromEntries((base.involvement || []).map((i) => [i.muscle, i.factor])),
     equipment: base.equipment || 'machine',
     category: base.category || 'isolation',
     loadType: base.loadType || 'weighted',
@@ -43,6 +49,7 @@ export default function ExerciseForm({ open, onClose, exercise, variationOf, onS
   const [f, setF] = useState(() => initial(exercise, variationOf, defaultName, defaultMuscle));
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const helpers = f.secondary.filter((m) => m !== f.primary);
   const set = (k) => (v) => setF((cur) => ({ ...cur, [k]: v?.target ? v.target.value : v }));
 
   const submit = async () => {
@@ -59,7 +66,9 @@ export default function ExerciseForm({ open, onClose, exercise, variationOf, onS
     const body = {
       name: f.name.trim(),
       primary: f.primary,
-      secondary: f.secondary.filter((m) => m !== f.primary),
+      secondary: helpers,
+      // Only shares that differ from the default are stored.
+      involvement: helpers.map((muscle) => ({ muscle, factor: f.factors[muscle] ?? DEFAULT_FACTOR })).filter((i) => i.factor !== DEFAULT_FACTOR),
       equipment: f.equipment,
       category: f.category,
       loadType: f.loadType,
@@ -92,6 +101,7 @@ export default function ExerciseForm({ open, onClose, exercise, variationOf, onS
       onClose={onClose}
       title={exercise ? 'Edit exercise' : variationOf ? `New variation of ${variationOf.name}` : 'New exercise'}
       size="lg"
+      quietOnTouch
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
@@ -104,7 +114,7 @@ export default function ExerciseForm({ open, onClose, exercise, variationOf, onS
       }
     >
       <div className="stack">
-        <Input label="Name" maxLength={100} value={f.name} onChange={set('name')} error={errors.name} autoFocus={!exercise} />
+        <Input label="Name" maxLength={100} value={f.name} onChange={set('name')} error={errors.name} />
         <div className="form-grid">
           <Select label="Primary muscle" value={f.primary} onChange={set('primary')} options={MUSCLES} />
           <Select label="Equipment" value={f.equipment} onChange={set('equipment')} options={EQUIPMENT} />
@@ -127,39 +137,65 @@ export default function ExerciseForm({ open, onClose, exercise, variationOf, onS
               );
             })}
           </div>
-          <span className="hint">Secondary muscles count as half a set in muscle-volume analytics.</span>
+          <span className="hint">Muscles that help with this exercise.</span>
         </div>
+        {helpers.length > 0 && (
+          <div className="field">
+            <span className="label">Share of a set</span>
+            <ul className={styles.shares}>
+              {helpers.map((m) => (
+                <li key={m}>
+                  <span className="small">{MUSCLE_LABEL[m]}</span>
+                  <Segmented
+                    size="sm"
+                    ariaLabel={`Share of a set for ${MUSCLE_LABEL[m]}`}
+                    options={shareOptions(f.factors[m])}
+                    value={f.factors[m] ?? DEFAULT_FACTOR}
+                    onChange={(v) => set('factors')({ ...f.factors, [m]: v })}
+                  />
+                </li>
+              ))}
+            </ul>
+            <span className="hint">
+              How much of each set counts as indirect work for that muscle in the analytics. {MUSCLE_LABEL[f.primary]} always gets the full set. Half is the default; these are estimates, not measurements.
+            </span>
+          </div>
+        )}
         <div className="form-grid">
-          <div className="field">
-            <span className="label">Type</span>
-            <Segmented
-              ariaLabel="Exercise type"
-              block
-              options={[
-                { value: 'compound', label: 'Compound' },
-                { value: 'isolation', label: 'Isolation' },
-                { value: 'cardio', label: 'Cardio' },
-              ]}
-              value={f.category}
-              onChange={set('category')}
-            />
+          <div className={styles.choices}>
+            <div className="field">
+              <span className="label">Type</span>
+              <Segmented
+                ariaLabel="Exercise type"
+                block
+                options={[
+                  { value: 'compound', label: 'Compound' },
+                  { value: 'isolation', label: 'Isolation' },
+                  { value: 'cardio', label: 'Cardio' },
+                ]}
+                value={f.category}
+                onChange={set('category')}
+              />
+            </div>
+            <div className="field">
+              <span className="label">Load</span>
+              <Segmented
+                ariaLabel="How the exercise is loaded"
+                block
+                options={[
+                  { value: 'weighted', label: 'Weight' },
+                  { value: 'bodyweight', label: 'Bodyweight' },
+                  { value: 'duration', label: 'Time' },
+                ]}
+                value={f.loadType}
+                onChange={set('loadType')}
+              />
+            </div>
           </div>
-          <div className="field">
-            <span className="label">Load</span>
-            <Segmented
-              ariaLabel="How the exercise is loaded"
-              block
-              options={[
-                { value: 'weighted', label: 'Weight' },
-                { value: 'bodyweight', label: 'Bodyweight' },
-                { value: 'duration', label: 'Time' },
-              ]}
-              value={f.loadType}
-              onChange={set('loadType')}
-            />
+          <div className={styles.reps}>
+            <NumberInput label="Reps min" decimal={false} value={f.repMin} onChange={set('repMin')} error={errors.repMin} />
+            <NumberInput label="Reps max" decimal={false} value={f.repMax} onChange={set('repMax')} error={errors.repMax} />
           </div>
-          <NumberInput label="Reps min" decimal={false} value={f.repMin} onChange={set('repMin')} error={errors.repMin} />
-          <NumberInput label="Reps max" decimal={false} value={f.repMax} onChange={set('repMax')} error={errors.repMax} />
           <NumberInput
             label="Weight increment"
             suffix="kg"

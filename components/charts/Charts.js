@@ -22,6 +22,10 @@ import styles from './Charts.module.css';
 const SERIES = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)'];
 export const seriesColor = (i) => SERIES[i] || SERIES[0];
 
+/** Chart transitions follow the app's animation setting. */
+const animated = () => typeof document !== 'undefined' && document.documentElement.dataset.motion === 'full' && document.documentElement.dataset.perf !== 'low';
+const motion = () => ({ isAnimationActive: animated(), animationDuration: 420, animationEasing: 'ease-out' });
+
 const axisTick = { fill: 'var(--chart-ink)', fontSize: 11 };
 const defaultX = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? fmtDate(v) : v);
 const defaultY = (v) => fmtNumber(v, 1);
@@ -176,7 +180,7 @@ export function TrendChart({ data, series, xKey = 'dateKey', height = 220, forma
                 stroke="none"
                 fill={s.color || seriesColor(i)}
                 fillOpacity={0.1}
-                isAnimationActive={false}
+                {...motion()}
                 connectNulls
                 activeDot={false}
                 tooltipType="none"
@@ -202,7 +206,7 @@ export function TrendChart({ data, series, xKey = 'dateKey', height = 220, forma
               }
               activeDot={{ r: 5, strokeWidth: 2, stroke: 'var(--surface)' }}
               connectNulls
-              isAnimationActive={false}
+              {...motion()}
             />
           ))}
         </Chart>
@@ -211,7 +215,7 @@ export function TrendChart({ data, series, xKey = 'dateKey', height = 220, forma
   );
 }
 
-/** Column chart, grouped when several series are given. */
+/** Column chart, grouped when several series are given, or stacked with `stacked`. */
 /** Rounds up to a readable axis maximum: 2679 → 3000, 118 → 150. */
 function niceCeil(v) {
   if (!(v > 0)) return 1;
@@ -219,7 +223,7 @@ function niceCeil(v) {
   return Math.ceil(v / step) * step;
 }
 
-export function ColumnChart({ data, series, xKey = 'label', height = 220, formatX, formatValue, refLines = [], layout = 'horizontal' }) {
+export function ColumnChart({ data, series, xKey = 'label', height = 220, formatX, formatValue, refLines = [], layout = 'horizontal', stacked = false }) {
   // Reference lines (targets) always fit inside the value axis.
   const refMax = refLines.length ? Math.max(...refLines.map((r) => r.value)) : null;
   const valueDomain = refMax != null ? [0, (dataMax) => niceCeil(Math.max(dataMax, refMax * 1.08))] : undefined;
@@ -232,7 +236,7 @@ export function ColumnChart({ data, series, xKey = 'label', height = 220, format
           <CartesianGrid vertical={vertical} horizontal={!vertical} stroke="var(--chart-grid)" strokeWidth={1} />
           {vertical ? (
             <>
-              <XAxis type="number" tick={axisTick} axisLine={false} tickLine={false} tickFormatter={compactY} domain={valueDomain} />
+              <XAxis type="number" tick={axisTick} axisLine={false} tickLine={false} tickFormatter={compactY} allowDecimals={false} domain={valueDomain} />
               <YAxis type="category" dataKey={xKey} tick={axisTick} axisLine={{ stroke: 'var(--chart-axis)' }} tickLine={false} width={92} tickFormatter={formatX} />
             </>
           ) : (
@@ -261,9 +265,10 @@ export function ColumnChart({ data, series, xKey = 'label', height = 220, format
               key={s.key}
               dataKey={s.key}
               fill={s.color || seriesColor(i)}
-              radius={vertical ? [0, 4, 4, 0] : [4, 4, 0, 0]}
+              radius={stacked ? 3 : vertical ? [0, 4, 4, 0] : [4, 4, 0, 0]}
+              {...(stacked ? { stackId: 'all', stroke: 'var(--surface)', strokeWidth: 1.5 } : {})}
               maxBarSize={24}
-              isAnimationActive={false}
+              {...motion()}
             />
           ))}
         </BarChart>
