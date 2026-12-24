@@ -16,6 +16,7 @@ import { snap } from '@/lib/client/workoutState';
 import { useUnits, useModeName } from '@/components/app/ProfileContext';
 import WeightHint from '@/components/workout/WeightHint';
 import ExercisePicker from '@/components/workout/ExercisePicker';
+import ShareWorkout from '@/components/workout/ShareWorkout';
 import { PR_LABEL } from '@/lib/calc/prs';
 import { CARDIO_LABEL, weightHint } from '@/lib/constants';
 import { fmtDate, fmtDuration, todayKey } from '@/lib/dates';
@@ -282,6 +283,7 @@ export default function SessionPage({ params }) {
         actions={
           !edit && (
             <>
+              <ShareWorkout session={s} prs={data.prs} units={u} />
               <Button variant="glass" icon={Pencil} onClick={() => setEdit(toEditable(s, u))}>
                 Edit
               </Button>

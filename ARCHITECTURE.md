@@ -188,6 +188,11 @@ the end of a rest. Two parts cover that:
 * Smart insights (`lib/calc/assistant.js`): rules over the last 91 days, no AI service. Each
   item is measured, an estimate or a suggestion; a section without enough records says what
   it needs. Nothing in it changes the programme.
+* Share picture (`lib/calc/shareCard.js` decides what it says, `lib/client/drawCard.js` draws it):
+  made on the device and uploaded nowhere. It shows the date, totals, best sets and records of one
+  session, never the person's name, body weight, notes or check-ins. Volume includes body weight
+  (above), so a workout of only bodyweight moves shows its sets instead of a total. The picture is
+  ready before Share is tapped because browsers open the share menu only straight after a tap.
 * Readiness: weighted score from the latest recovery check-in; labelled as an estimate,
   not a diagnosis.
 

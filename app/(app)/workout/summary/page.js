@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import { Trophy, CloudOff, Timer, Layers, Repeat, Weight, Dumbbell, ArrowUpRight, ArrowDownRight, Minus, Award } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/Feedback';
+import ShareWorkout from '@/components/workout/ShareWorkout';
 import { CheckDraw, Odometer, staggerChild, staggerParent } from '@/components/ui/Motion';
 import { loadSummary } from '@/lib/client/activeWorkout';
 import { ACHIEVEMENT_BY_KEY } from '@/data/achievements';
@@ -64,6 +65,12 @@ export default function Summary() {
             <p className={styles.queued}>
               <CloudOff size={14} aria-hidden /> Saved on this device. It will upload automatically when you are back online; records are confirmed after it syncs.
             </p>
+          )}
+          {s.payload && (
+            <div className={styles.share}>
+              {/* Records found while offline are only confirmed after the sync, so they stay off the picture. */}
+              <ShareWorkout session={s.payload} totals={s.totals} prs={s.queued ? undefined : s.prs} units={u} />
+            </div>
           )}
         </div>
       </header>
