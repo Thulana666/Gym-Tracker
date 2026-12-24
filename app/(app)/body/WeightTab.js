@@ -9,9 +9,11 @@ import { CardsSkeleton, ErrorState, EmptyState, Stat } from '@/components/ui/Fee
 import { useToast } from '@/components/ui/Toast';
 import { ChartFrame, TrendChart } from '@/components/charts/Charts';
 import LogWeightModal from '@/components/app/LogWeightModal';
+import ShareButton from '@/components/app/ShareButton';
 import { useProfile, useUnits } from '@/components/app/ProfileContext';
 import { useApi, invalidate } from '@/lib/client/useApi';
 import { del } from '@/lib/client/api';
+import { weightCard } from '@/lib/calc/shareCards';
 import { RANGES } from '@/lib/constants';
 import { kgToDisplay, round, fmtNumber } from '@/lib/units';
 import { fmtDate, diffDays } from '@/lib/dates';
@@ -73,9 +75,12 @@ export default function WeightTab({ range, onRange }) {
     <div className="stack-lg">
       <div className="between" style={{ flexWrap: 'wrap', gap: 10 }}>
         <Segmented size="sm" ariaLabel="Time range" options={RANGES.map((r) => ({ value: r.key, label: r.label }))} value={range} onChange={onRange} />
-        <Button variant="primary" icon={Scale} onClick={() => setLogOpen(true)}>
-          Log bodyweight
-        </Button>
+        <div className="row-wrap">
+          <ShareButton card={weightCard({ points: wt.points, targetKg: wt.target, units: u })} />
+          <Button variant="primary" icon={Scale} onClick={() => setLogOpen(true)}>
+            Log bodyweight
+          </Button>
+        </div>
       </div>
 
       {!pts.length ? (

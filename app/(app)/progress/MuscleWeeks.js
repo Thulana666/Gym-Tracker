@@ -6,7 +6,9 @@ import { Card } from '@/components/ui/Card';
 import { CardsSkeleton, ErrorState } from '@/components/ui/Feedback';
 import { Segmented, Select } from '@/components/ui/Form';
 import { ChartFrame, ColumnChart } from '@/components/charts/Charts';
+import ShareButton from '@/components/app/ShareButton';
 import { useApi } from '@/lib/client/useApi';
+import { musclesCard } from '@/lib/calc/shareCards';
 import { CORE_MUSCLES, attention, muscleOf, tally, weekWindow, weeklyTrend } from '@/lib/calc/muscles';
 import { MUSCLES, MUSCLE_LABEL } from '@/lib/constants';
 import { addDays, fmtDate, rangeKeys, startOfWeek } from '@/lib/dates';
@@ -156,7 +158,10 @@ export default function MuscleWeeks() {
     <>
       <div className="between" style={{ flexWrap: 'wrap', gap: 10 }}>
         <h2 className="section-title">Week by week</h2>
-        <WeekNav week={week} first={first} current={current} partial={win.partial} onChange={setPicked} />
+        <div className="row">
+          <WeekNav week={week} first={first} current={current} partial={win.partial} onChange={setPicked} />
+          <ShareButton small card={musclesCard({ from: win.from, to: win.to, rows: rows.map((r) => ({ label: r.label, sets: r.direct })), trainingDays: log.days.filter((d) => d.dateKey >= win.from && d.dateKey <= win.to).length })} />
+        </div>
       </div>
 
       <div className={styles.cols}>

@@ -27,9 +27,12 @@ import { Odometer, ProgressRing, ScrambleText, CheckDraw, staggerParent, stagger
 import { Sparkline } from '@/components/charts/Charts';
 import Avatar from '@/components/app/Avatar';
 import LogWeightModal from '@/components/app/LogWeightModal';
+import ShareButton from '@/components/app/ShareButton';
 import { useApi } from '@/lib/client/useApi';
+import { get } from '@/lib/client/api';
+import { measurementsCard, periodCard, recordsCard, recoveryCard, weightCard, workoutCard } from '@/lib/calc/shareCards';
 import { useModeName } from '@/components/app/ProfileContext';
-import { GOAL_LABEL, MUSCLE_LABEL } from '@/lib/constants';
+import { GOAL_LABEL, MEASUREMENT_FIELDS, MUSCLE_LABEL } from '@/lib/constants';
 import { fmtDate, fmtDuration, parseKey } from '@/lib/dates';
 import { fmtWeight, fmtNumber, kgToDisplay, round } from '@/lib/units';
 import styles from './dashboard.module.css';
@@ -131,6 +134,7 @@ function TodayCard({ d }) {
           <Link href={`/workout/${s._id}`} className="btn btn-glass">
             View session
           </Link>
+          <ShareButton what="workout" card={() => get(`/api/workouts/${s._id}`).then((r) => workoutCard({ session: r.session, prs: r.prs, units: d.profile.units }))} />
           <Link href="/recovery" className="btn btn-ghost">
             Log recovery
           </Link>
@@ -207,8 +211,19 @@ function TodayCard({ d }) {
 function WeeklyCard({ d }) {
   const w = d.weekly;
   const u = d.profile.units;
+  // A copy stored before days carried their sessions has nothing to share yet.
+  const card = d.week.every((x) => x.sessions) ? periodCard({ days: d.week, cardioMinutes: w.cardioMinutes, units: u }) : null;
   return (
-    <Card title="This week" icon={CalendarDays} action={<Link href="/history" className="xs muted">Calendar</Link>}>
+    <Card
+      title="This week"
+      icon={CalendarDays}
+      action={
+        <div className="row">
+          <Link href="/history" className="xs muted">Calendar</Link>
+          <ShareButton small card={card} />
+        </div>
+      }
+    >
       <div className={styles.weekly}>
         <ProgressRing value={w.sessions} max={Math.max(w.planned, 1)} size={124} stroke={11}>
           <span className={styles.ringValue}>
@@ -268,7 +283,16 @@ function BodyCard({ d, onLog }) {
       ? Math.max(0, Math.min(100, ((b.weightKg - b.startWeightKg) / (b.targetWeightKg - b.startWeightKg)) * 100))
       : null;
   return (
-    <Card title="Body" icon={Scale} action={<Button size="sm" variant="glass" onClick={onLog}>Log weight</Button>}>
+    <Card
+      title="Body"
+      icon={Scale}
+      action={
+        <div className="row">
+          <Button size="sm" variant="glass" onClick={onLog}>Log weight</Button>
+          <ShareButton small card={weightCard({ points: b.weights, targetKg: b.targetWeightKg, units: u })} />
+        </div>
+      }
+    >
       {b.weightKg == null ? (
         <EmptyState icon={Scale} title="No weigh-ins yet">
           Log your bodyweight to track your lean bulk.
@@ -341,7 +365,16 @@ function LiftsCard({ d }) {
   const u = d.profile.units;
   const lifts = d.lifts.filter((l) => l.bests.hasHistory);
   return (
-    <Card title="Strength records" icon={Trophy} action={<Link href="/progress" className="xs muted">All records</Link>}>
+    <Card
+      title="Strength records"
+      icon={Trophy}
+      action={
+        <div className="row">
+          <Link href="/progress" className="xs muted">All records</Link>
+          <ShareButton small card={recordsCard({ lifts, today: d.today, units: u })} />
+        </div>
+      }
+    >
       {!lifts.length ? (
         <EmptyState icon={Trophy} title="No lifts logged yet">
           Your best squat, bench, press, RDL, pull-up and row numbers appear here after your first sessions.
@@ -378,8 +411,18 @@ function LiftsCard({ d }) {
 function MeasuresCard({ d }) {
   const m = d.body.measures;
   const rows = Object.entries(m).filter(([, v]) => v);
+  const shared = rows.map(([k, v]) => ({ label: MEASUREMENT_FIELDS.find((f) => f.key === k).label, value: v.value, unit: 'cm', change: v.dateKey === v.firstDate ? null : round(v.value - v.first, 1), dateKey: v.dateKey }));
   return (
-    <Card title="Measurements" icon={Ruler} action={<Link href="/body" className="xs muted">Body analytics</Link>}>
+    <Card
+      title="Measurements"
+      icon={Ruler}
+      action={
+        <div className="row">
+          <Link href="/body" className="xs muted">Body analytics</Link>
+          <ShareButton small card={measurementsCard({ rows: shared })} />
+        </div>
+      }
+    >
       {!rows.length ? (
         <EmptyState icon={Ruler} title="No measurements yet" action={<Link href="/body?tab=measurements" className="btn btn-glass btn-sm">Add measurements</Link>}>
           Chest, arms, waist, thighs and calves tell you where the weight is going.
@@ -410,7 +453,16 @@ function RecoveryCard({ d }) {
   const r = d.recovery;
   const trained = r.muscles.filter((m) => m.daysAgo != null).sort((a, b) => a.daysAgo - b.daysAgo);
   return (
-    <Card title="Recovery" icon={BedDouble} action={<Link href="/recovery" className="xs muted">Check in</Link>}>
+    <Card
+      title="Recovery"
+      icon={BedDouble}
+      action={
+        <div className="row">
+          <Link href="/recovery" className="xs muted">Check in</Link>
+          <ShareButton small card={recoveryCard({ readiness: r.readiness, dateKey: r.latest?.dateKey, lastSleep: r.lastSleep, daysOff: r.restDaysThisWeek })} />
+        </div>
+      }
+    >
       <div className={styles.recovery}>
         {r.readiness ? (
           <ProgressRing value={r.readiness.score} max={100} size={96} stroke={9}>

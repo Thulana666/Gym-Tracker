@@ -10,11 +10,13 @@ import { Input, NumberInput, Select, Textarea, Toggle } from '@/components/ui/Fo
 import { PageHeader, CardsSkeleton, ErrorState, EmptyState } from '@/components/ui/Feedback';
 import { useToast } from '@/components/ui/Toast';
 import ExercisePicker from '@/components/workout/ExercisePicker';
+import ShareButton from '@/components/app/ShareButton';
 import { useApi, invalidate } from '@/lib/client/useApi';
 import { put } from '@/lib/client/api';
 import { programBody, blockDefaults } from '@/lib/client/program';
 import { useProfile, useModeName } from '@/components/app/ProfileContext';
 import { estimateMinutes, plannedSets, exerciseCount } from '@/lib/schedule';
+import { planCard } from '@/lib/calc/shareCards';
 import { TECHNIQUES, CARDIO_TYPES, MUSCLE_LABEL, WEEKDAYS, WEEKDAY_LABEL } from '@/lib/constants';
 import styles from '../program.module.css';
 
@@ -310,9 +312,12 @@ export default function TemplateEditor({ params }) {
         subtitle={`${exerciseCount(t)} exercises · ${plannedSets(t)} sets · about ${estimateMinutes(t)} min`}
         actions={
           !dirty && (
-            <Link href={`/workout/live?templateId=${templateId}`} className="btn btn-primary">
-              <Play size={16} /> Start this session
-            </Link>
+            <>
+              <ShareButton card={planCard({ template: t, nameOf: (id) => exMap[id], sets: plannedSets(t), minutes: estimateMinutes(t) })} />
+              <Link href={`/workout/live?templateId=${templateId}`} className="btn btn-primary">
+                <Play size={16} /> Start this session
+              </Link>
+            </>
           )
         }
       />

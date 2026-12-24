@@ -46,7 +46,9 @@ export function Modal({ open, onClose, title, children, footer, size = 'md', she
       const el = quiet ? null : panel.current?.querySelector('[autofocus], input, select, textarea, button:not([data-close])');
       (el || panel.current)?.focus?.();
     }, 60);
-    const onKey = (e) => e.key === 'Escape' && latest.current.dismissible && latest.current.onClose?.();
+    // With one dialog on top of another, Escape closes the top one only.
+    const onTop = () => [...document.querySelectorAll('[role="dialog"]')].pop() === panel.current;
+    const onKey = (e) => e.key === 'Escape' && latest.current.dismissible && onTop() && latest.current.onClose?.();
     window.addEventListener('keydown', onKey);
     return () => {
       clearTimeout(t);

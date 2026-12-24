@@ -13,12 +13,14 @@ import { ChartFrame, TrendChart } from '@/components/charts/Charts';
 import ExerciseForm from '@/components/exercises/ExerciseForm';
 import ExerciseCompare from '@/components/exercises/ExerciseCompare';
 import WeightHint from '@/components/workout/WeightHint';
+import ShareButton from '@/components/app/ShareButton';
 import { useApi, invalidate } from '@/lib/client/useApi';
 import { put, del, api } from '@/lib/client/api';
 import { compressImage } from '@/lib/client/media';
 import { useUnits } from '@/components/app/ProfileContext';
 import { MUSCLE_LABEL, EQUIPMENT_LABEL, RANGES } from '@/lib/constants';
 import { PR_LABEL } from '@/lib/calc/prs';
+import { exerciseCard } from '@/lib/calc/shareCards';
 import { kgToDisplay, round, fmtNumber } from '@/lib/units';
 import { fmtDate, rangeStart, todayKey } from '@/lib/dates';
 import styles from '@/components/exercises/exercises.module.css';
@@ -136,6 +138,7 @@ export default function ExerciseDetail({ params }) {
             <Button variant={ex.favorite ? 'glass' : 'ghost'} icon={Star} onClick={() => patch({ favorite: !ex.favorite })} aria-pressed={!!ex.favorite}>
               {ex.favorite ? 'Favourite' : 'Add to favourites'}
             </Button>
+            <ShareButton card={exerciseCard({ exercise: ex, bests: b, series: history.filter((p) => p.dateKey >= chartFrom), units: u })} />
             <Button variant="glass" icon={Pencil} onClick={() => setEditing(true)}>
               Edit
             </Button>

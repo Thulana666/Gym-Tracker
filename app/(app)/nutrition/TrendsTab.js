@@ -4,7 +4,9 @@ import { Card } from '@/components/ui/Card';
 import { Segmented } from '@/components/ui/Form';
 import { CardsSkeleton, ErrorState, EmptyState, Stat } from '@/components/ui/Feedback';
 import { ChartFrame, ColumnChart } from '@/components/charts/Charts';
+import ShareButton from '@/components/app/ShareButton';
 import { useApi } from '@/lib/client/useApi';
+import { nutritionTrendCard } from '@/lib/calc/shareCards';
 import { fmtDate } from '@/lib/dates';
 import { fmtNumber } from '@/lib/units';
 import styles from './nutrition.module.css';
@@ -24,17 +26,20 @@ export default function TrendsTab() {
 
   return (
     <div className="stack-lg">
-      <Segmented
-        size="sm"
-        ariaLabel="Range"
-        value={days}
-        onChange={setDays}
-        options={[
-          { value: '7', label: '7 days' },
-          { value: '30', label: '30 days' },
-          { value: '90', label: '90 days' },
-        ]}
-      />
+      <div className="between">
+        <Segmented
+          size="sm"
+          ariaLabel="Range"
+          value={days}
+          onChange={setDays}
+          options={[
+            { value: '7', label: '7 days' },
+            { value: '30', label: '30 days' },
+            { value: '90', label: '90 days' },
+          ]}
+        />
+        <ShareButton size="sm" card={nutritionTrendCard(data)} />
+      </div>
       {!logged ? (
         <EmptyState title="Nothing logged in this range">Daily totals and averages appear once you log food.</EmptyState>
       ) : (

@@ -9,8 +9,10 @@ import { ProgressRing } from '@/components/ui/Motion';
 import { useToast } from '@/components/ui/Toast';
 import { ChartFrame, TrendChart } from '@/components/charts/Charts';
 import InsightList from '@/components/app/InsightList';
+import ShareButton from '@/components/app/ShareButton';
 import { useApi, invalidate } from '@/lib/client/useApi';
 import { post, api } from '@/lib/client/api';
+import { recoveryCard } from '@/lib/calc/shareCards';
 import { MUSCLE_LABEL } from '@/lib/constants';
 import { todayKey, fmtDate } from '@/lib/dates';
 import { WEARABLE_PROVIDERS } from '@/lib/integrations/wearables';
@@ -140,7 +142,15 @@ function CheckIn({ data, date, setDate, onSaved }) {
 export default function RecoveryPage() {
   const [date, setDate] = useState(todayKey);
   const { data, error, loading, reload } = useApi('/api/recovery?days=30');
-  const header = <PageHeader eyebrow="Recovery" title="Recovery" subtitle="A quick daily check-in. These are observations from what you log, not a medical assessment." />;
+  const card = data && recoveryCard({ readiness: data.readiness, dateKey: data.readinessFrom, logs: data.logs, daysOff: data.trackedDays7 >= 7 ? data.restDays7 : 0, daysOffLabel: 'Days off in last 7' });
+  const header = (
+    <PageHeader
+      eyebrow="Recovery"
+      title="Recovery"
+      subtitle="A quick daily check-in. These are observations from what you log, not a medical assessment."
+      actions={card && <ShareButton card={card} />}
+    />
+  );
 
   if (loading)
     return (

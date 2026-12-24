@@ -4,7 +4,9 @@ import { Card } from '@/components/ui/Card';
 import { Select } from '@/components/ui/Form';
 import { CardsSkeleton, ErrorState, EmptyState, Stat } from '@/components/ui/Feedback';
 import { ChartFrame, TrendChart, ColumnChart } from '@/components/charts/Charts';
+import ShareButton from '@/components/app/ShareButton';
 import { useApi } from '@/lib/client/useApi';
+import { exerciseCard } from '@/lib/calc/shareCards';
 import { useUnits } from '@/components/app/ProfileContext';
 import { kgToDisplay, round, fmtNumber } from '@/lib/units';
 import { fmtDate } from '@/lib/dates';
@@ -41,6 +43,7 @@ export default function StrengthTab({ range, initialId, onPick }) {
             Exercise details
           </Link>
         )}
+        {ex && b && <ShareButton card={exerciseCard({ exercise: ex, bests: b, series: h.data.series, units: u })} />}
       </div>
       {b && (
         <div className={styles.stats4}>

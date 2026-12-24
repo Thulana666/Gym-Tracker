@@ -8,10 +8,12 @@ import { Input, NumberInput, Select, Textarea } from '@/components/ui/Form';
 import { CardsSkeleton, ErrorState, EmptyState } from '@/components/ui/Feedback';
 import { useToast } from '@/components/ui/Toast';
 import { ChartFrame, TrendChart } from '@/components/charts/Charts';
+import ShareButton from '@/components/app/ShareButton';
 import { useUnits } from '@/components/app/ProfileContext';
 import { useApi, invalidate } from '@/lib/client/useApi';
 import { post, put, del } from '@/lib/client/api';
 import { newClientId } from '@/lib/client/ids';
+import { measurementsCard } from '@/lib/calc/shareCards';
 import { MEASUREMENT_FIELDS, COMPOSITION_FIELDS } from '@/lib/constants';
 import { kgToDisplay, displayToKg, round, fmtNumber } from '@/lib/units';
 import { todayKey, fmtDate } from '@/lib/dates';
@@ -164,9 +166,12 @@ export default function MeasurementsTab() {
         <p className="small muted" style={{ maxWidth: '60ch' }}>
           Changes compare each measurement with the last time you took it and with the first.
         </p>
-        <Button variant="primary" icon={Plus} onClick={() => setForm({})}>
-          Add measurements
-        </Button>
+        <div className="row-wrap">
+          <ShareButton card={measurementsCard({ rows: table.map((r) => ({ label: r.f.label, value: r.latest, unit: unitOf(r.f), change: r.vsFirst, dateKey: r.date })) })} />
+          <Button variant="primary" icon={Plus} onClick={() => setForm({})}>
+            Add measurements
+          </Button>
+        </div>
       </div>
 
       {!rows.length ? (

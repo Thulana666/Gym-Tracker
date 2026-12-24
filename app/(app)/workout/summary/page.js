@@ -5,11 +5,12 @@ import { motion } from 'motion/react';
 import { Trophy, CloudOff, Timer, Layers, Repeat, Weight, Dumbbell, ArrowUpRight, ArrowDownRight, Minus, Award } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/Feedback';
-import ShareWorkout from '@/components/workout/ShareWorkout';
+import ShareButton from '@/components/app/ShareButton';
 import { CheckDraw, Odometer, staggerChild, staggerParent } from '@/components/ui/Motion';
 import { loadSummary } from '@/lib/client/activeWorkout';
 import { ACHIEVEMENT_BY_KEY } from '@/data/achievements';
 import { PR_LABEL } from '@/lib/calc/prs';
+import { workoutCard } from '@/lib/calc/shareCards';
 import { fmtDuration, fmtDate } from '@/lib/dates';
 import { kgToDisplay, round, fmtNumber } from '@/lib/units';
 import styles from './summary.module.css';
@@ -69,7 +70,7 @@ export default function Summary() {
           {s.payload && (
             <div className={styles.share}>
               {/* Records found while offline are only confirmed after the sync, so they stay off the picture. */}
-              <ShareWorkout session={s.payload} totals={s.totals} prs={s.queued ? undefined : s.prs} units={u} />
+              <ShareButton card={workoutCard({ session: s.payload, totals: s.totals, prs: s.queued ? undefined : s.prs, units: u })} />
             </div>
           )}
         </div>

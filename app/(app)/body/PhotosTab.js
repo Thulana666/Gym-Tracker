@@ -9,7 +9,9 @@ import { useToast } from '@/components/ui/Toast';
 import { useApi, invalidate } from '@/lib/client/useApi';
 import { api, put, del } from '@/lib/client/api';
 import { compressImage } from '@/lib/client/media';
+import ShareButton from '@/components/app/ShareButton';
 import { useUnits } from '@/components/app/ProfileContext';
+import { photosCard } from '@/lib/calc/shareCards';
 import { PHOTO_CATEGORIES, PHOTO_LABEL, POSE_GROUPS } from '@/lib/constants';
 import { todayKey, fmtDate, diffDays } from '@/lib/dates';
 import { displayToKg, fmtWeight, kgToDisplay, round } from '@/lib/units';
@@ -186,7 +188,7 @@ function CompareModal({ pair, all, onClose }) {
   const byId = (id) => list.find((p) => p._id === id);
   const change = a.weightKg && b.weightKg ? round(kgToDisplay(b.weightKg - a.weightKg, units), 1) : null;
   return (
-    <Modal open onClose={onClose} size="lg" title={`${full(a.dateKey)} → ${full(b.dateKey)}`}>
+    <Modal open onClose={onClose} size="lg" title={`${full(a.dateKey)} → ${full(b.dateKey)}`} footer={<ShareButton card={photosCard({ photos: [a, b], units })} />}>
       <div className="stack">
         {poses.length > 0 && (
           <div className={styles.comparePick}>
@@ -295,6 +297,7 @@ function PhotoModal({ photo, onClose, onChanged }) {
           <Button variant="ghost" icon={Trash2} onClick={() => setConfirm(true)} style={{ marginRight: 'auto' }}>
             Delete
           </Button>
+          {!changed.length && <ShareButton small variant="glass" size="md" card={photosCard({ photos: [photo], units })} />}
           <Button variant="primary" onClick={save} loading={busy} disabled={!changed.length}>
             Save
           </Button>

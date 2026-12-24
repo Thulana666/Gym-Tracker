@@ -10,9 +10,11 @@ import { Input, NumberInput, Select, Segmented, Textarea } from '@/components/ui
 import { PageHeader, CardsSkeleton, ErrorState, EmptyState, Stat } from '@/components/ui/Feedback';
 import { useToast } from '@/components/ui/Toast';
 import { ChartFrame, ColumnChart } from '@/components/charts/Charts';
+import ShareButton from '@/components/app/ShareButton';
 import { useApi, invalidate } from '@/lib/client/useApi';
 import { post, put, del } from '@/lib/client/api';
 import { newClientId } from '@/lib/client/ids';
+import { cardioCard, cardioSessionCard } from '@/lib/calc/shareCards';
 import { CARDIO_TYPES, CARDIO_LABEL } from '@/lib/constants';
 import { todayKey, fmtDate, startOfWeek } from '@/lib/dates';
 import { fmtNumber } from '@/lib/units';
@@ -167,9 +169,12 @@ export default function CardioView() {
       title="Cardio"
       subtitle="Sessions from your workouts and anything you log here, with the planned cardio days alongside."
       actions={
-        <Button variant="primary" icon={Plus} onClick={() => setForm({})}>
-          Log cardio
-        </Button>
+        <>
+          <ShareButton card={cardioCard({ weeks: data?.weeks?.slice(-12), today: todayKey() })} />
+          <Button variant="primary" icon={Plus} onClick={() => setForm({})}>
+            Log cardio
+          </Button>
+        </>
       }
     />
   );
@@ -264,6 +269,7 @@ export default function CardioView() {
                       </Link>
                     ) : (
                       <>
+                        <ShareButton small card={cardioSessionCard(c)} />
                         <IconButton icon={Pencil} size="sm" label={`Edit cardio on ${fmtDate(c.dateKey)}`} onClick={() => setForm(c)} />
                         <IconButton icon={Trash2} size="sm" label={`Delete cardio on ${fmtDate(c.dateKey)}`} onClick={() => setRemove(c)} />
                       </>

@@ -7,10 +7,12 @@ import { Card } from '@/components/ui/Card';
 import { PageHeader, CardsSkeleton, ErrorState } from '@/components/ui/Feedback';
 import { useApi, invalidate } from '@/lib/client/useApi';
 import { post } from '@/lib/client/api';
+import ShareButton from '@/components/app/ShareButton';
 import { useUnits } from '@/components/app/ProfileContext';
 import { PR_LABEL } from '@/lib/calc/prs';
+import { achievementsCard, badgeCard } from '@/lib/calc/shareCards';
 import { kgToDisplay, round, fmtNumber } from '@/lib/units';
-import { fmtDate } from '@/lib/dates';
+import { fmtDate, todayKey } from '@/lib/dates';
 import styles from './achievements.module.css';
 
 const TIER = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' };
@@ -47,6 +49,7 @@ function Badge({ a, fresh, i }) {
           </span>
         )}
       </div>
+      {unlocked && <ShareButton small what={`${a.title} badge`} card={badgeCard(a)} />}
     </motion.li>
   );
 }
@@ -64,7 +67,15 @@ export default function AchievementsPage() {
     post('/api/achievements/seen').then(() => invalidate('/api/notifications')).catch(() => {});
   }, [data]);
 
-  const header = <PageHeader eyebrow="Milestones" title="Achievements" subtitle="Every badge here is earned from your logged data. Nothing is awarded for opening the app." />;
+  const card = data && achievementsCard({ ...data, units: u, today: todayKey() });
+  const header = (
+    <PageHeader
+      eyebrow="Milestones"
+      title="Achievements"
+      subtitle="Every badge here is earned from your logged data. Nothing is awarded for opening the app."
+      actions={card && <ShareButton card={card} />}
+    />
+  );
   if (loading)
     return (
       <div className="page">

@@ -4,11 +4,13 @@ import Link from 'next/link';
 import { Trophy, Dumbbell } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { CardsSkeleton, ErrorState, EmptyState } from '@/components/ui/Feedback';
+import ShareButton from '@/components/app/ShareButton';
 import { useApi } from '@/lib/client/useApi';
 import { useUnits } from '@/components/app/ProfileContext';
 import { PR_LABEL } from '@/lib/calc/prs';
+import { recordsCard } from '@/lib/calc/shareCards';
 import { kgToDisplay, round, fmtNumber } from '@/lib/units';
-import { fmtDate } from '@/lib/dates';
+import { fmtDate, todayKey } from '@/lib/dates';
 import styles from './progress.module.css';
 
 const TYPES = ['weight', 'reps', 'e1rm', 'volume'];
@@ -35,7 +37,7 @@ export default function RecordsTab() {
 
   return (
     <div className="stack-lg">
-      <Card title="Best lifts" icon={Dumbbell} tight>
+      <Card title="Best lifts" icon={Dumbbell} tight action={<ShareButton size="sm" card={recordsCard({ lifts: logged, today: todayKey(), units: u })} />}>
         {!logged.length ? (
           <p className="small muted">Your squat, bench, presses, RDL, pull-ups and rows show here once logged, with heaviest set and estimated 1RM.</p>
         ) : (

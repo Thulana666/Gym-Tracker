@@ -7,8 +7,10 @@ import { Select } from '@/components/ui/Form';
 import { ConfirmDialog } from '@/components/ui/Modal';
 import { CardsSkeleton, ErrorState, EmptyState } from '@/components/ui/Feedback';
 import { useToast } from '@/components/ui/Toast';
+import ShareButton from '@/components/app/ShareButton';
 import { useApi, invalidate } from '@/lib/client/useApi';
 import { put, del } from '@/lib/client/api';
+import { mealPlanCard } from '@/lib/calc/shareCards';
 import { MEALS, MEAL_LABEL, WEEKDAYS, WEEKDAY_LABEL } from '@/lib/constants';
 import { fmtNumber } from '@/lib/units';
 import { MacroLine } from './FoodPicker';
@@ -98,8 +100,12 @@ export default function PlanTab() {
           const slots = (current[d] || []).filter((s) => byId.has(String(s.savedMealId)));
           const t = sum(slots.flatMap((s) => byId.get(String(s.savedMealId)).items));
           const a = adding[d] || { meal: 'breakfast', id: '' };
+          const inOrder = MEALS.flatMap((m) => slots.filter((s) => s.meal === m.key)).map((s) => {
+            const m = byId.get(String(s.savedMealId));
+            return { meal: s.meal, name: m.name, kcal: sum(m.items).kcal };
+          });
           return (
-            <Card key={d} tight title={WEEKDAY_LABEL[d]}>
+            <Card key={d} tight title={WEEKDAY_LABEL[d]} action={!dirty && <ShareButton small card={mealPlanCard({ day: d, meals: inOrder, totals: t })} />}>
               {slots.length ? (
                 <ul className={styles.slots}>
                   {MEALS.flatMap((m) =>

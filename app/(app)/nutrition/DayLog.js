@@ -7,9 +7,11 @@ import { Modal, ConfirmDialog } from '@/components/ui/Modal';
 import { Input, NumberInput, Select } from '@/components/ui/Form';
 import { CardsSkeleton, ErrorState } from '@/components/ui/Feedback';
 import { useToast } from '@/components/ui/Toast';
+import ShareButton from '@/components/app/ShareButton';
 import { useApi, invalidate } from '@/lib/client/useApi';
 import { post, put, del } from '@/lib/client/api';
 import { newClientId } from '@/lib/client/ids';
+import { nutritionDayCard } from '@/lib/calc/shareCards';
 import { MEALS, MEAL_LABEL } from '@/lib/constants';
 import { todayKey, addDays, fmtDate, weekdayOf } from '@/lib/dates';
 import { fmtNumber } from '@/lib/units';
@@ -191,6 +193,7 @@ export default function DayLog({ date, setDate, profile, onTargetsSaved }) {
           <Button size="sm" variant="ghost" icon={Target} onClick={() => setTargetsOpen(true)}>
             Targets
           </Button>
+          <ShareButton size="sm" variant="ghost" card={nutritionDayCard({ dateKey: date, totals: t, targets, foods: MEALS.flatMap((m) => foods.filter((f) => f.meal === m.key)) })} />
         </div>
       </div>
 

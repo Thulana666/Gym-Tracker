@@ -7,12 +7,14 @@ import { Modal } from '@/components/ui/Modal';
 import { Input, Select, Segmented } from '@/components/ui/Form';
 import { PageHeader, ErrorState, Skeleton, EmptyState } from '@/components/ui/Feedback';
 import { useToast } from '@/components/ui/Toast';
+import ShareButton from '@/components/app/ShareButton';
 import { useApi, invalidate } from '@/lib/client/useApi';
 import { post, api } from '@/lib/client/api';
 import { useUnits, useModeName } from '@/components/app/ProfileContext';
 import { todayKey, startOfMonth, startOfWeek, addDays, addMonths, parseKey, fmtDate, fmtDuration, daysInMonth } from '@/lib/dates';
 import { kgToDisplay, fmtNumber } from '@/lib/units';
 import { gymClosed } from '@/lib/schedule';
+import { periodCard } from '@/lib/calc/shareCards';
 import { POYA_THROUGH } from '@/data/poya';
 import styles from './history.module.css';
 
@@ -202,16 +204,19 @@ export default function HistoryPage() {
             </Button>
           )}
         </div>
-        <Segmented
-          size="sm"
-          ariaLabel="Calendar view"
-          options={[
-            { value: 'month', label: 'Month' },
-            { value: 'week', label: 'Week' },
-          ]}
-          value={view}
-          onChange={setView}
-        />
+        <div className="row">
+          <Segmented
+            size="sm"
+            ariaLabel="Calendar view"
+            options={[
+              { value: 'month', label: 'Month' },
+              { value: 'week', label: 'Week' },
+            ]}
+            value={view}
+            onChange={setView}
+          />
+          <ShareButton size="sm" card={periodCard({ days: view === 'week' ? days : days.filter((d) => d.dateKey.startsWith(monthOf)), view, today, units: u })} />
+        </div>
       </div>
 
       <div className={styles.legend} aria-label="Legend">

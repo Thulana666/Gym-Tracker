@@ -4,8 +4,10 @@ import { Card } from '@/components/ui/Card';
 import { CardsSkeleton, ErrorState, Stat, EmptyState } from '@/components/ui/Feedback';
 import { ChartFrame, ColumnChart, TrendChart } from '@/components/charts/Charts';
 import InsightList from '@/components/app/InsightList';
+import ShareButton from '@/components/app/ShareButton';
 import { useApi } from '@/lib/client/useApi';
 import { useUnits } from '@/components/app/ProfileContext';
+import { overviewCard } from '@/lib/calc/shareCards';
 import { fmtDate, fmtDuration } from '@/lib/dates';
 import { kgToDisplay, fmtNumber, round } from '@/lib/units';
 import styles from './progress.module.css';
@@ -46,6 +48,10 @@ export default function Overview({ range }) {
         </Card>
       )}
 
+      <div className="between">
+        <h2 className="section-title">Since {fmtDate(data.from, { day: 'numeric', month: 'short', year: 'numeric' })}</h2>
+        <ShareButton size="sm" card={overviewCard({ summary: s, periods, byMonth: useMonths, from: data.from, today: data.today, units: u })} />
+      </div>
       <div className={styles.stats}>
         <Stat label="Sessions" value={s.sessions} sub={`${s.perWeek} per week`} />
         <Stat

@@ -3,7 +3,9 @@ import dynamic from 'next/dynamic';
 import { Card } from '@/components/ui/Card';
 import { CardsSkeleton, ErrorState, EmptyState } from '@/components/ui/Feedback';
 import { ChartFrame, ColumnChart } from '@/components/charts/Charts';
+import ShareButton from '@/components/app/ShareButton';
 import { useApi } from '@/lib/client/useApi';
+import { musclesCard } from '@/lib/calc/shareCards';
 import { useUnits } from '@/components/app/ProfileContext';
 import { MUSCLE_LABEL } from '@/lib/constants';
 import { kgToDisplay, fmtNumber } from '@/lib/units';
@@ -31,11 +33,15 @@ export default function MusclesTab({ range }) {
       </div>
     );
 
+  const weeks = Math.max(1, (diffDays(data.from, data.today) + 1) / 7);
+  const card = musclesCard({ average: true, from: data.from, to: data.today, rows: rows.map((r) => ({ label: r.label, sets: r.directPerWeek })), total: rows.reduce((n, r) => n + r.direct, 0) / weeks });
+
   return (
     <div className="stack-lg">
       <Card tight>
         <ChartFrame
           title="Weekly sets per muscle"
+          actions={<ShareButton small card={card} />}
           caption="Direct: sets where the muscle is the main target (1 each). Indirect: an estimate, half a set for each secondary muscle unless you set another share. A bench press adds 1 chest set and 0.5 each to triceps and shoulders."
           data={rows}
           columns={[

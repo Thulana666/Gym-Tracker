@@ -13,7 +13,9 @@ import { useToast } from '@/components/ui/Toast';
 import { useApi, invalidate } from '@/lib/client/useApi';
 import { put, post, del } from '@/lib/client/api';
 import { programBody } from '@/lib/client/program';
+import ShareButton from '@/components/app/ShareButton';
 import { useProfile } from '@/components/app/ProfileContext';
+import { weekPlanCard } from '@/lib/calc/shareCards';
 import { estimateMinutes, plannedSets, exerciseCount, scheduleModes, modeName, describeWeek } from '@/lib/schedule';
 import { WEEKDAYS, WEEKDAY_LABEL, MUSCLE_LABEL, MAX_MODES } from '@/lib/constants';
 import { WeekEditor } from './WeekEditor';
@@ -251,10 +253,13 @@ export default function ProgramPage() {
           </div>
           {modes.map((m) => (
             <div key={m.key} className={styles.schedBlock}>
-              <span className="eyebrow">
-                {m.label}
-                {mode === m.key ? ' · active' : ''}
-              </span>
+              <div className="between">
+                <span className="eyebrow">
+                  {m.label}
+                  {mode === m.key ? ' · active' : ''}
+                </span>
+                {!weekEdits[m.key] && <ShareButton small what={modeName(modes, m.key, 'week')} card={weekPlanCard({ week: sched[m.key], templates: program.templates })} />}
+              </div>
               <WeekEditor
                 templates={program.templates}
                 label={`the ${modeName(modes, m.key)}`}
