@@ -137,6 +137,12 @@ coach/chats/[id]/stop  coach/chats/[id]/proposals/[pid] (PATCH)
   `localStorage['t666:cache:*']` (stale-while-revalidate), so visited pages show data offline.
   Signing out clears it, the outbox, the active workout and the cached pages.
 * Install prompt and "update ready" state live in `lib/client/pwa.js` (Settings → App).
+* Loading screen (`components/app/LoadingScreen.js`): in the server's HTML and animated by CSS
+  alone, so it shows before any JavaScript arrives and keeps moving while the app starts. The logo
+  sits where the phone's own start screen puts it. It leaves when the page is drawn and has no
+  `aria-busy` placeholder left, so mark new placeholders that way, and after 5 s at most. The first
+  open of a session shows it for at least one second; reloads and a workout in progress are never
+  held back.
 * Active workout: `localStorage['t666:active-workout']`, rewritten on every change → survives
   reloads, crashes, closed tabs. A "Resume workout" banner restores it.
 * Outbox: mutations that fail on network errors are queued in `localStorage['t666:outbox']`

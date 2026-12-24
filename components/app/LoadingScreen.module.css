@@ -1,0 +1,214 @@
+/* The phone shows its own start screen first: the logo, centred on this same near-black. The logo
+   here sits in the same place, so the bar underneath is the only thing that appears to arrive. */
+.screen {
+  --logo: min(168px, 32dvh);
+  --lift: 14px;
+  --steel: #b9b9b9;
+  --steel-shade: #7e7e7e;
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  touch-action: none;
+  transition: opacity 300ms var(--ease-out);
+}
+html[data-theme='light'] .screen {
+  --steel: #8f8f8f;
+  --steel-shade: #5c5c5c;
+}
+.logo {
+  position: relative;
+  width: var(--logo);
+  height: var(--logo);
+  transition: transform 300ms var(--ease-out);
+}
+.logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* One pass of light over the badge's glass as the last plates go on. */
+.glint {
+  position: absolute;
+  inset: 1.5%;
+  overflow: hidden;
+  border-radius: 26%;
+}
+.glint::before {
+  content: '';
+  position: absolute;
+  inset: -20% 0;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.26) 50%, transparent 62%);
+  transform: translateX(-100%);
+  animation: glint 750ms 850ms ease-in-out both;
+}
+@keyframes glint {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.below {
+  position: absolute;
+  top: calc(50% + var(--logo) / 2 + 30px);
+  left: 0;
+  right: 0;
+  display: grid;
+  justify-items: center;
+}
+/* The line is the floor: it stays put, so the bar reads as being lifted off it. */
+.rack {
+  width: 216px;
+  height: 52px;
+  border-bottom: 1px solid var(--line-2);
+}
+.barbell {
+  position: relative;
+  height: 52px;
+  animation: rep 1700ms 1150ms infinite both;
+}
+@keyframes rep {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  32%,
+  40% {
+    transform: translateY(calc(var(--lift) * -1));
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  86%,
+  100% {
+    transform: none;
+  }
+}
+.bar {
+  position: absolute;
+  top: 24px;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(var(--steel), var(--steel-shade));
+}
+.side {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 54px;
+}
+.left {
+  inset: 0 auto 0 0;
+  transform: scaleX(-1);
+}
+.collar {
+  flex: none;
+  width: 4px;
+  height: 12px;
+  border-radius: 1px;
+  background: var(--steel);
+}
+.plate {
+  flex: none;
+  border-radius: 2.5px;
+  animation: slide-on 380ms var(--ease-out) both;
+}
+.big {
+  width: 9px;
+  height: 52px;
+  background: var(--red);
+  animation-delay: 150ms;
+}
+.mid {
+  width: 8px;
+  height: 40px;
+  background: var(--orange);
+  animation-delay: 370ms;
+}
+.small {
+  width: 6px;
+  height: 26px;
+  background: var(--steel);
+  animation-delay: 590ms;
+}
+@keyframes slide-on {
+  from {
+    opacity: 0;
+    transform: translateX(44px);
+  }
+  45% {
+    opacity: 1;
+  }
+}
+
+.still,
+.slow {
+  margin: 16px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+/* Said aloud to screen readers; shown only when nothing moves. */
+.still {
+  position: absolute;
+  opacity: 0;
+}
+.slow {
+  animation: appear 300ms 8s both;
+}
+.slow a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+.leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+.leaving .logo {
+  transform: scale(1.05);
+}
+
+/* Reduced or no motion: the loaded bar standing still, and the word instead of the reps. */
+html:not([data-motion='full']) .barbell,
+html:not([data-motion='full']) .plate,
+html:not([data-motion='full']) .glint::before {
+  animation: none;
+}
+html:not([data-motion='full']) .leaving .logo {
+  transform: none;
+}
+html:not([data-motion='full']) .still {
+  position: static;
+  opacity: 1;
+}
+html:not([data-motion='full']) .slow {
+  margin-top: 6px;
+}
+
+@media (max-height: 420px) {
+  .screen {
+    --lift: 9px;
+  }
+  .below {
+    top: calc(50% + var(--logo) / 2 + 20px);
+  }
+  .still,
+  .slow {
+    margin-top: 10px;
+  }
+}

@@ -310,7 +310,9 @@ export default function HistoryPage() {
           </label>
         </div>
         {list.loading ? (
-          <Skeleton h={120} r={16} />
+          <div aria-busy="true" aria-label="Loading">
+            <Skeleton h={120} r={16} />
+          </div>
         ) : !list.data?.workouts?.length ? (
           <EmptyState title={q.trim().length >= 2 ? 'No matches' : 'No sessions here'}>
             {q.trim().length >= 2 ? 'Try an exercise name such as “squat”.' : 'Logged workouts in this period appear here.'}
