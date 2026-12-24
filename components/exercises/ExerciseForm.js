@@ -5,8 +5,10 @@ import { Button } from '@/components/ui/Button';
 import { Input, NumberInput, Select, Textarea, Segmented } from '@/components/ui/Form';
 import { useToast } from '@/components/ui/Toast';
 import { post, put } from '@/lib/client/api';
+import { useApi } from '@/lib/client/useApi';
 import { MUSCLES, MUSCLE_LABEL, EQUIPMENT, DIFFICULTIES } from '@/lib/constants';
 import { DEFAULT_FACTOR, FACTORS } from '@/lib/calc/muscles';
+import { demoSource } from '@/lib/demo/source';
 import styles from './exercises.module.css';
 
 const lines = (s) =>
@@ -37,6 +39,8 @@ function initial(ex, variationOf, defaultName, defaultMuscle) {
     tips: (ex?.tips || []).join('\n'),
     mistakes: (ex?.mistakes || []).join('\n'),
     notes: ex?.notes || '',
+    // A variation moves like the exercise it comes from.
+    demo: demoSource(ex || variationOf),
   };
 }
 
@@ -50,6 +54,10 @@ export default function ExerciseForm({ open, onClose, exercise, variationOf, onS
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const helpers = f.secondary.filter((m) => m !== f.primary);
+  const own = !exercise || exercise.isCustom; // built-in exercises have their own movement
+  const library = useApi('/api/exercises', { skip: !own || !open }).data?.exercises || [];
+  const movements = library.filter((x) => !x.isCustom).map((x) => ({ value: x.key, label: x.name }));
+  if (f.demo && !movements.some((o) => o.value === f.demo)) movements.unshift({ value: f.demo, label: 'Current movement' });
   const set = (k) => (v) => setF((cur) => ({ ...cur, [k]: v?.target ? v.target.value : v }));
 
   const submit = async () => {
@@ -80,6 +88,7 @@ export default function ExerciseForm({ open, onClose, exercise, variationOf, onS
       tips: lines(f.tips).slice(0, 12),
       mistakes: lines(f.mistakes).slice(0, 12),
       notes: f.notes,
+      ...(own ? { demo: f.demo } : {}),
       ...(variationOf ? { parentKey: variationOf.key } : {}),
     };
     setSaving(true);
@@ -206,6 +215,15 @@ export default function ExerciseForm({ open, onClose, exercise, variationOf, onS
           />
           <Select label="Difficulty" value={f.difficulty} onChange={set('difficulty')} options={DIFFICULTIES.map((d) => ({ value: d, label: d[0].toUpperCase() + d.slice(1) }))} />
         </div>
+        {own && (
+          <Select
+            label="Moving figure"
+            hint="The built-in exercise that moves most like this one. Its figure is shown with your steps."
+            value={f.demo}
+            onChange={set('demo')}
+            options={[{ value: '', label: 'None' }, ...movements]}
+          />
+        )}
         <Textarea label="How to do it" hint="One step per line." rows={3} value={f.instructions} onChange={set('instructions')} />
         <div className="form-grid">
           <Textarea label="Tips" hint="One per line." rows={3} value={f.tips} onChange={set('tips')} />

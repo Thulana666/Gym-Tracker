@@ -27,6 +27,8 @@ const ExerciseSchema = new Schema(
     imageFileId: { type: ObjectId },
     isCustom: { type: Boolean, default: false },
     parentKey: { type: String },
+    // Your own exercise can borrow the moving figure of the built-in one it is closest to.
+    demo: { type: String, maxlength: 80 },
     archived: { type: Boolean, default: false },
   },
   { timestamps: true }

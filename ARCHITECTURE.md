@@ -44,6 +44,8 @@ components/charts           Recharts wrappers (one axis, table view, legend rule
 components/<feature>        feature components
 lib/                        server + shared logic
 lib/calc/                   pure calculation modules (unit tested in tests/)
+lib/demo/                   the moving figure on exercise pages: body.js (pose to joints), gear.js (equipment),
+                            moves.js (one movement per built-in exercise), stage.js (WebGL, no library)
 lib/coach/                  666 AI Coach: AI connection, data look-ups, saved chats, insight cards
 lib/client/                 browser-only helpers (api client, data cache, outbox, active workout, PWA)
 lib/integrations/           wearable import contract (not connected yet)
@@ -66,7 +68,7 @@ All documents carry `user` (ObjectId) and timestamps. Every query filters by `us
 |---|---|
 | `users` | email, passwordHash (bcrypt), tokenVersion, failedLogins, lockUntil |
 | `profiles` | 1:1 with user. name, avatarFileId, age, sex (optional), heightCm, startWeightKg, targetWeightKg, goal, experience, units, scheduleMode, scheduleModeHistory[{mode, from}], repRanges, restDefaults, nutritionTargets, prefs (animations, theme, sound, vibration, autoRest, wakeLock, progressionSessions), onboarded |
-| `exercises` | per-user library (seeded copy, fully editable). name, primary, secondary[], equipment, category, difficulty, loadType, repMin/Max, increment, instructions[], tips[], mistakes[], variations[], alternatives[], involvement[{muscle, factor}] (optional, only shares other than ½), notes, favorite, imageFileId, isCustom, archived |
+| `exercises` | per-user library (seeded copy, fully editable). name, primary, secondary[], equipment, category, difficulty, loadType, repMin/Max, increment, instructions[], tips[], mistakes[], variations[], alternatives[], involvement[{muscle, factor}] (optional, only shares other than ½), notes, favorite, imageFileId, isCustom, archived, parentKey, demo (own exercises: key of the built-in movement to show, '' for none) |
 | `programs` | active programme. templates[] (embedded), modes[{key, label, icon, archived}], schedules {mode key: {mon…sun: templateId \| null}}. An empty `modes` means the default University and Vacation. A deleted mode that past days or workouts used is archived, not removed, so those days keep their plan and name |
 | `schedule_overrides` | date → templateId or rest (reschedule) |
 | `workout_sessions` | **snapshot** of a performed workout (see below). Unique `{user, clientId}` |

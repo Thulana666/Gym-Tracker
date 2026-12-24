@@ -31,6 +31,7 @@ import compare from '@/components/exercises/compare.module.css';
 import { displayToKg, fmtNumber, kgToDisplay, round } from '@/lib/units';
 import { fmtDate } from '@/lib/dates';
 import { MUSCLE_LABEL } from '@/lib/constants';
+import ExerciseDemo from '@/components/exercises/ExerciseDemo';
 import WeightHint from './WeightHint';
 import styles from './workout.module.css';
 
@@ -569,6 +570,7 @@ function ExerciseInfo({ ex, snapshot, bests, history, units }) {
           </span>
         ))}
       </div>
+      <ExerciseDemo ex={ex} />
       {bests?.hasHistory && (
         <div className="row-wrap small">
           <span>

@@ -12,6 +12,7 @@ import { useToast } from '@/components/ui/Toast';
 import { ChartFrame, TrendChart } from '@/components/charts/Charts';
 import ExerciseForm from '@/components/exercises/ExerciseForm';
 import ExerciseCompare from '@/components/exercises/ExerciseCompare';
+import ExerciseDemo from '@/components/exercises/ExerciseDemo';
 import WeightHint from '@/components/workout/WeightHint';
 import ShareButton from '@/components/app/ShareButton';
 import { useApi, invalidate } from '@/lib/client/useApi';
@@ -21,9 +22,11 @@ import { useUnits } from '@/components/app/ProfileContext';
 import { MUSCLE_LABEL, EQUIPMENT_LABEL, RANGES } from '@/lib/constants';
 import { PR_LABEL } from '@/lib/calc/prs';
 import { exerciseCard } from '@/lib/calc/shareCards';
+import { demoSource } from '@/lib/demo/source';
 import { kgToDisplay, round, fmtNumber } from '@/lib/units';
 import { fmtDate, rangeStart, todayKey } from '@/lib/dates';
 import styles from '@/components/exercises/exercises.module.css';
+import demoStyles from '@/components/exercises/demo.module.css';
 
 function ExLink({ e }) {
   return (
@@ -164,6 +167,30 @@ export default function ExerciseDetail({ params }) {
           </div>
           <WeightHint exercises={[ex]} label="Log the weight as:" className="small muted" />
 
+          <Card title="How to do it" icon={ListChecks}>
+            <div className={demoStyles.howto}>
+              {demoSource(ex) ? (
+                <ExerciseDemo ex={ex} />
+              ) : (
+                <div className={`stack-sm ${demoStyles.note}`}>
+                  <p className="small muted">No moving figure yet. Choose the built-in exercise that moves most like this one and it will be shown here.</p>
+                  <div>
+                    <Button size="sm" variant="glass" onClick={() => setEditing(true)}>
+                      Choose a movement
+                    </Button>
+                  </div>
+                </div>
+              )}
+              {ex.instructions?.length > 0 && (
+                <ol className={styles.steps}>
+                  {ex.instructions.map((s, i) => (
+                    <li key={i}>{s}</li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          </Card>
+
           <div className={styles.bests}>
             <Stat label="Heaviest" value={b.maxWeight ? `${w(b.maxWeight)}` : '—'} unit={b.maxWeight ? u : undefined} sub={b.maxWeight ? `for ${b.maxWeightReps} reps` : 'No sets logged yet'} />
             <Stat label="Best estimated 1RM" value={b.maxE1rm ? `${w(b.maxE1rm)}` : '—'} unit={b.maxE1rm ? u : undefined} sub="Estimate from sets of 12 reps or fewer" />
@@ -220,37 +247,26 @@ export default function ExerciseDetail({ params }) {
             </Card>
           )}
 
-          {(ex.instructions?.length > 0 || ex.tips?.length > 0 || ex.mistakes?.length > 0) && (
+          {(ex.tips?.length > 0 || ex.mistakes?.length > 0) && (
             <div className="grid-2">
-              {ex.instructions?.length > 0 && (
-                <Card title="How to do it" icon={ListChecks}>
-                  <ol className={styles.steps}>
-                    {ex.instructions.map((s, i) => (
+              {ex.tips?.length > 0 && (
+                <Card title="Tips" icon={Lightbulb}>
+                  <ul className={styles.bullets}>
+                    {ex.tips.map((s, i) => (
                       <li key={i}>{s}</li>
                     ))}
-                  </ol>
+                  </ul>
                 </Card>
               )}
-              <div className="stack">
-                {ex.tips?.length > 0 && (
-                  <Card title="Tips" icon={Lightbulb}>
-                    <ul className={styles.bullets}>
-                      {ex.tips.map((s, i) => (
-                        <li key={i}>{s}</li>
-                      ))}
-                    </ul>
-                  </Card>
-                )}
-                {ex.mistakes?.length > 0 && (
-                  <Card title="Common mistakes" icon={TriangleAlert}>
-                    <ul className={styles.bullets}>
-                      {ex.mistakes.map((s, i) => (
-                        <li key={i}>{s}</li>
-                      ))}
-                    </ul>
-                  </Card>
-                )}
-              </div>
+              {ex.mistakes?.length > 0 && (
+                <Card title="Common mistakes" icon={TriangleAlert}>
+                  <ul className={styles.bullets}>
+                    {ex.mistakes.map((s, i) => (
+                      <li key={i}>{s}</li>
+                    ))}
+                  </ul>
+                </Card>
+              )}
             </div>
           )}
         </div>

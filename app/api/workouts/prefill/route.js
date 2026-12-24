@@ -7,7 +7,7 @@ import { exerciseMap, resolveTemplate, templateOptionIds } from '@/lib/services/
 import { exercisePrefill, latestBodyweight } from '@/lib/services/prefill';
 import WorkoutSession from '@/models/WorkoutSession';
 
-const FULL = '_id key name primary secondary equipment category loadType repMin repMax increment instructions tips mistakes imageFileId';
+const FULL = '_id key name primary secondary equipment category loadType repMin repMax increment instructions tips mistakes imageFileId isCustom parentKey demo';
 
 /**
  * Everything the live workout needs, in one request:
