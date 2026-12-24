@@ -3,7 +3,7 @@ import { KEY_LIFTS, MUSCLE_KEYS } from '@/lib/constants';
 import { addDays, startOfWeek, rangeKeys, diffDays } from '@/lib/dates';
 import { plannedTemplateId, findTemplate, estimateMinutes, plannedSets, exerciseCount, gymClosed } from '@/lib/schedule';
 import { summarize } from '@/lib/calc/analytics';
-import { readiness } from '@/lib/calc/recovery';
+import { readiness, isCheckIn } from '@/lib/calc/recovery';
 import { getActiveProgram } from '@/lib/seed';
 import { loadProfile } from '@/lib/services/account';
 import { overridesMap } from '@/lib/services/program';
@@ -96,7 +96,8 @@ export const GET = route(async ({ user, today }) => {
     .map((e) => ({ exercise: e, bests: statToBests(statBy.get(String(e._id))) }));
 
   // Recovery
-  const latest = recovery[0] || null;
+  const latest = recovery.find(isCheckIn) || null;
+  const lastNight = recovery.find((l) => l.sleepHours != null && l.dateKey >= addDays(today, -1)) || latest;
   const lastTrained = {};
   for (const s of recentSessions)
     for (const p of workingParts(s)) {
@@ -139,7 +140,7 @@ export const GET = route(async ({ user, today }) => {
     recovery: {
       latest,
       readiness: readiness(latest),
-      lastSleep: latest?.sleepHours ?? null,
+      lastSleep: lastNight?.sleepHours ?? null,
       restDaysThisWeek,
       muscles: MUSCLE_KEYS.filter((m) => m !== 'cardio').map((m) => ({ muscle: m, lastDate: lastTrained[m] || null, daysAgo: lastTrained[m] ? diffDays(lastTrained[m], today) : null })),
     },

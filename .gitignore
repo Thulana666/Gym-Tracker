@@ -17,3 +17,10 @@ next-env.d.ts
 
 # local editor/agent tooling
 .claude/
+
+# 666 Sync phone app: build output and the private signing key
+android/.gradle/
+android/.kotlin/
+android/local.properties
+android/signing/
+android/dist/

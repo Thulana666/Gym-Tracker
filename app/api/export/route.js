@@ -58,8 +58,8 @@ async function workoutsCsv(userId) {
   return toCsv(['date', 'workout', 'section', 'exercise', 'kind', 'set', 'warmup', 'completed', 'stage', 'weight_kg', 'reps', 'rir', 'rpe', 'notes'], rows);
 }
 
-async function simpleCsv(Model, userId, fields) {
-  const items = await Model.find({ user: userId }).sort({ dateKey: 1 }).lean();
+async function simpleCsv(Model, userId, fields, nested) {
+  const items = (await Model.find({ user: userId }).sort({ dateKey: 1 }).lean()).map((i) => ({ ...i[nested], ...i }));
   return toCsv(fields, items.map((i) => fields.map((f) => i[f])));
 }
 
@@ -87,7 +87,7 @@ export const GET = route(async ({ user, url, today }) => {
     csv = await simpleCsv(M.BodyMeasurement, user._id, ['dateKey', 'weightKg', 'chest', 'shoulders', 'waist', 'hips', 'neck', 'bicepL', 'bicepR', 'forearmL', 'forearmR', 'thighL', 'thighR', 'calfL', 'calfR', 'bodyFatPct', 'skeletalMuscleKg', 'fatMassKg', 'leanMassKg', 'notes']);
   else if (type === 'nutrition') csv = await simpleCsv(M.NutritionLog, user._id, ['dateKey', 'kind', 'meal', 'name', 'grams', 'kcal', 'protein', 'carbs', 'fat', 'fibre', 'waterMl']);
   else if (type === 'cardio') csv = await simpleCsv(M.CardioSession, user._id, ['dateKey', 'type', 'minutes', 'distanceKm', 'speedKmh', 'inclinePct', 'avgHr', 'maxHr', 'calories', 'intensity', 'notes']);
-  else if (type === 'recovery') csv = await simpleCsv(M.RecoveryLog, user._id, ['dateKey', 'sleepHours', 'sleepQuality', 'soreness', 'fatigue', 'energy', 'stress', 'restDay', 'notes']);
+  else if (type === 'recovery') csv = await simpleCsv(M.RecoveryLog, user._id, ['dateKey', 'sleepHours', 'sleepQuality', 'soreness', 'fatigue', 'energy', 'stress', 'restDay', 'notes', 'steps', 'restingHr', 'hrvMs'], 'device');
   else throw new HttpError(400, 'Unknown CSV type.');
   return new Response(csv, {
     headers: {

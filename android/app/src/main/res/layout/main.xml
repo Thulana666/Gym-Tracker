@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="60dp"
+                android:layout_height="60dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/logo" />
+
+            <TextView
+                style="@style/Title"
+                android:layout_width="0dp"
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:text="@string/app_name"
+                android:textSize="26sp" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/Body"
+            android:text="@string/subtitle" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:background="@drawable/card"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <TextView
+                android:id="@+id/title"
+                style="@style/Title"
+                tools:text="@string/link_title" />
+
+            <TextView
+                android:id="@+id/text"
+                style="@style/Body"
+                tools:text="@string/link_steps" />
+
+            <EditText
+                android:id="@+id/code"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/field"
+                android:fontFamily="monospace"
+                android:gravity="center"
+                android:hint="@string/code_hint"
+                android:imeOptions="actionDone"
+                android:importantForAutofill="no"
+                android:inputType="textCapCharacters|textNoSuggestions"
+                android:letterSpacing="0.12"
+                android:maxLength="12"
+                android:minHeight="60dp"
+                android:textColor="@color/text"
+                android:textColorHint="#5C5C5C"
+                android:textSize="24sp" />
+
+            <TextView
+                android:id="@+id/problem"
+                style="@style/Body"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="@color/amber" />
+
+            <Button
+                android:id="@+id/primary"
+                style="@style/Primary" />
+
+            <Button
+                android:id="@+id/change"
+                style="@style/Quiet"
+                android:text="@string/change_button" />
+
+            <Button
+                android:id="@+id/unlink"
+                style="@style/Quiet"
+                android:text="@string/unlink_button" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/privacy"
+            style="@style/Quiet"
+            android:background="?android:attr/selectableItemBackground"
+            android:text="@string/privacy_link"
+            android:textColor="@color/soft" />
+    </LinearLayout>
+</ScrollView>

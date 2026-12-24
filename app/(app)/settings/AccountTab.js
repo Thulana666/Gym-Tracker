@@ -170,7 +170,7 @@ export default function AccountTab() {
             <div>
               <span className="small">Sign out everywhere</span>
               <span className="xs muted" style={{ display: 'block' }}>
-                Ends every session on every device, including this one.
+                Ends every session on every device, including this one, and disconnects phones linked with 666 Sync.
               </span>
             </div>
             <Button variant="ghost" icon={LogOut} onClick={() => ask(true)}>

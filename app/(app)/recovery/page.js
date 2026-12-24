@@ -1,20 +1,23 @@
 'use client';
 import { useState } from 'react';
-import { BedDouble, Moon, Watch, Check } from 'lucide-react';
+import Link from 'next/link';
+import { BedDouble, Moon, Watch, Check, HeartPulse } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { NumberInput, Rating, Toggle, Textarea, Input } from '@/components/ui/Form';
 import { PageHeader, CardsSkeleton, ErrorState } from '@/components/ui/Feedback';
 import { ProgressRing } from '@/components/ui/Motion';
 import { useToast } from '@/components/ui/Toast';
-import { ChartFrame, TrendChart } from '@/components/charts/Charts';
+import { ChartFrame, TrendChart, ColumnChart } from '@/components/charts/Charts';
 import InsightList from '@/components/app/InsightList';
 import ShareButton from '@/components/app/ShareButton';
 import { useApi, invalidate } from '@/lib/client/useApi';
 import { post, api } from '@/lib/client/api';
 import { recoveryCard } from '@/lib/calc/shareCards';
+import { isCheckIn } from '@/lib/calc/recovery';
 import { MUSCLE_LABEL } from '@/lib/constants';
-import { todayKey, fmtDate } from '@/lib/dates';
+import { todayKey, fmtDate, rangeKeys } from '@/lib/dates';
+import { fmtNumber } from '@/lib/units';
 import { WEARABLE_PROVIDERS } from '@/lib/integrations/wearables';
 import styles from './recovery.module.css';
 
@@ -25,6 +28,7 @@ const SCALES = [
   { key: 'fatigue', label: 'Fatigue', low: 'Fresh', high: 'Drained' },
   { key: 'stress', label: 'Stress', low: 'Calm', high: 'High' },
 ];
+const fmtWhen = (date) => new Date(date).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const AREAS = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes', 'calves', 'abs'];
 
 function toForm(log) {
@@ -44,17 +48,24 @@ function toForm(log) {
 function CheckIn({ data, date, setDate, onSaved }) {
   const toast = useToast();
   const existing = data.logs.find((l) => l.dateKey === date) || null;
-  const [form, setForm] = useState(() => toForm(existing));
-  const [loadedFor, setLoadedFor] = useState(`${date}|${existing?.updatedAt || ''}`);
+  const checkedIn = !!existing && isCheckIn(existing);
+  const deviceSleep = existing?.device?.sleepHours;
+  const saved = toForm(existing);
+  const key = `${date}|${JSON.stringify(saved)}`;
+  const [entry, setEntry] = useState({ key, date, loaded: saved, form: saved });
+  const { form } = entry;
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  // Switching the date (or new server data) reloads that day's check-in into the form.
-  const key = `${date}|${existing?.updatedAt || ''}`;
-  if (key !== loadedFor) {
-    setLoadedFor(key);
-    setForm(toForm(existing));
+  // Switching the date loads that day's check-in. When new data arrives for the same day (a phone
+  // syncs in the background), only the fields the athlete has not touched follow it.
+  if (key !== entry.key) {
+    const untouched = (k) => JSON.stringify(form[k]) === JSON.stringify(entry.loaded[k]);
+    const merged = date === entry.date ? Object.fromEntries(Object.keys(saved).map((k) => [k, untouched(k) ? saved[k] : form[k]])) : saved;
+    setEntry({ key, date, loaded: saved, form: merged });
   }
-  const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
+  const set = (k) => (v) => setEntry((e) => ({ ...e, form: { ...e.form, [k]: v } }));
+  // Answers can arrive after the athlete has moved to another day; that day's form is left alone.
+  const settle = (next) => setEntry((e) => (e.date === date ? { ...e, ...next(e) } : e));
 
   const save = async (e) => {
     e?.preventDefault();
@@ -65,6 +76,7 @@ function CheckIn({ data, date, setDate, onSaved }) {
     setBusy(true);
     try {
       const res = await post('/api/recovery', { dateKey: date, ...form, sleepHours: h }, { offline: true });
+      if (res.item) settle(() => ({ loaded: toForm(res.item), form: toForm(res.item) }));
       toast[res.queued ? 'offline' : 'success'](res.queued ? 'Saved on this device. It will sync when you are online.' : 'Check-in saved.');
       invalidate('/api/');
       onSaved();
@@ -78,6 +90,7 @@ function CheckIn({ data, date, setDate, onSaved }) {
     setBusy(true);
     try {
       await api(`/api/recovery?dateKey=${date}`, { method: 'DELETE' });
+      settle((e) => ({ form: e.loaded }));
       toast.success('Check-in removed.');
       invalidate('/api/');
       onSaved();
@@ -92,7 +105,14 @@ function CheckIn({ data, date, setDate, onSaved }) {
     <Card title={date === todayKey() ? "Today's check-in" : `Check-in for ${fmtDate(date)}`} icon={BedDouble}>
       <form onSubmit={save} className="stack">
         <div className="grid-2">
-          <NumberInput label="Sleep" suffix="hours" value={form.sleepHours} onChange={set('sleepHours')} placeholder="7.5" />
+          <NumberInput
+            label="Sleep"
+            suffix="hours"
+            value={form.sleepHours}
+            onChange={set('sleepHours')}
+            placeholder="7.5"
+            hint={deviceSleep == null ? undefined : form.sleepHours === String(deviceSleep) ? 'From 666 Sync. Type over it if it is wrong.' : `666 Sync says ${deviceSleep} h. Leave this empty to use it.`}
+          />
           <Input label="Date" type="date" value={date} max={todayKey()} onChange={(e) => e.target.value && setDate(e.target.value)} />
         </div>
         <div className={styles.scales}>
@@ -126,15 +146,62 @@ function CheckIn({ data, date, setDate, onSaved }) {
         {error && <p className="small" style={{ color: 'var(--red)' }}>{error}</p>}
         <div className="row">
           <Button type="submit" variant="primary" icon={Check} loading={busy}>
-            {existing ? 'Update check-in' : 'Save check-in'}
+            {checkedIn ? 'Update check-in' : 'Save check-in'}
           </Button>
-          {existing && (
+          {checkedIn && (
             <Button type="button" variant="ghost" onClick={clear} disabled={busy}>
               Remove
             </Button>
           )}
         </div>
       </form>
+    </Card>
+  );
+}
+
+const DEVICE_STATS = [
+  { key: 'steps', label: 'Steps' },
+  { key: 'restingHr', label: 'Resting heart rate', unit: 'bpm' },
+  { key: 'hrvMs', label: 'Heart rate variability', unit: 'ms' },
+];
+
+/** What 666 Sync brought in besides sleep, as recorded: no scores and no advice drawn from it. */
+function DeviceCard({ logs }) {
+  const days = logs.filter((l) => DEVICE_STATS.some((s) => l.device?.[s.key] != null)).map((l) => ({ dateKey: l.dateKey, ...l.device }));
+  if (!days.length) return null;
+  const today = todayKey();
+  const stats = DEVICE_STATS.map((s) => ({ ...s, day: days.findLast((d) => d[s.key] != null) })).filter((s) => s.day);
+  const steps = new Map(days.filter((d) => d.steps != null).map((d) => [d.dateKey, d.steps]));
+  const first = [...steps.keys()][0];
+  return (
+    <Card title="From your phone and watch" icon={HeartPulse} tight className={styles.wear}>
+      <div className={styles.device}>
+        <div className={styles.deviceStats}>
+          {stats.map((s) => (
+            <div key={s.key} className="stat">
+              <span className="stat-label">{s.label}</span>
+              <span className="stat-value">
+                {fmtNumber(s.day[s.key], 0)}
+                {s.unit && <small> {s.unit}</small>}
+              </span>
+              <span className="xs muted">{s.day.dateKey === today ? (s.key === 'steps' ? 'today so far' : 'today') : fmtDate(s.day.dateKey)}</span>
+            </div>
+          ))}
+        </div>
+        {steps.size > 1 && (
+          <ChartFrame
+            title="Steps"
+            caption="Each day, last 30 days."
+            data={days}
+            columns={[
+              { key: 'dateKey', label: 'Date', format: (v) => fmtDate(v) },
+              ...DEVICE_STATS.map((s) => ({ key: s.key, label: s.unit ? `${s.label} (${s.unit})` : s.label, align: 'right', format: (v) => (v == null ? '—' : fmtNumber(v, 0)) })),
+            ]}
+          >
+            <ColumnChart data={rangeKeys(first, today).map((d) => ({ dateKey: d, steps: steps.get(d) ?? null }))} xKey="dateKey" series={[{ key: 'steps', label: 'Steps' }]} height={200} />
+          </ChartFrame>
+        )}
+      </div>
     </Card>
   );
 }
@@ -239,17 +306,23 @@ export default function RecoveryPage() {
         </Card>
       </div>
 
+      <DeviceCard logs={data.logs} />
+
       <Card title="Wearables" icon={Watch} tight className={styles.wear}>
         <p className="small">
-          No wearable is connected. Check-ins are entered by hand. The app is set up to take sleep, resting heart rate and HRV from a wearable once an integration is added; supported sources are
-          listed below so you can see what is planned.
+          {data.sync?.linked
+            ? `Health Connect is linked through the 666 Sync phone app. ${data.sync.syncedAt ? `Last sync ${fmtWhen(data.sync.syncedAt)}.` : 'Nothing has arrived yet: open 666 Sync on your phone.'} What you type in a check-in is never replaced.`
+            : 'Many watches and bands share their data with Health Connect on Android. The 666 Sync phone app copies sleep, steps, resting heart rate and heart rate variability from there. The other sources are planned.'}{' '}
+          <Link href="/settings?tab=data" className={styles.setup}>
+            {data.sync?.linked ? 'Manage 666 Sync' : 'Set up 666 Sync'}
+          </Link>
         </p>
         <ul className={styles.providers}>
           {WEARABLE_PROVIDERS.map((p) => (
             <li key={p.key}>
               <strong className="small">{p.label}</strong>
               <span className="xs muted">{p.metrics.join(', ')}</span>
-              <span className="badge">Not connected</span>
+              {p.key === 'health_connect' && data.sync?.linked ? <span className="badge badge-green">Connected</span> : <span className="badge">Not connected</span>}
             </li>
           ))}
         </ul>

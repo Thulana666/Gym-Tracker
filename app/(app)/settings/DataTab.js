@@ -10,6 +10,7 @@ import { post } from '@/lib/client/api';
 import { clearApiCache, invalidate } from '@/lib/client/useApi';
 import { outboxItems, subscribeOutbox, flushOutbox } from '@/lib/client/outbox';
 import { BACKUP_APP_IDS } from '@/lib/constants';
+import SyncCard from './SyncCard';
 import styles from './settings.module.css';
 
 const CSVS = [
@@ -17,7 +18,7 @@ const CSVS = [
   { type: 'measurements', label: 'Body measurements', detail: 'Weigh-ins, tape measurements and composition' },
   { type: 'nutrition', label: 'Nutrition', detail: 'Every food and water entry' },
   { type: 'cardio', label: 'Cardio', detail: 'Sessions with time, distance and heart rate' },
-  { type: 'recovery', label: 'Recovery', detail: 'Daily check-ins' },
+  { type: 'recovery', label: 'Recovery', detail: 'Daily check-ins, and steps and heart rate from 666 Sync' },
 ];
 // [singular, plural]
 const NAMES = {
@@ -82,6 +83,8 @@ export default function DataTab() {
 
   return (
     <div className="stack-lg">
+      <SyncCard />
+
       <Card title="Full backup" icon={FileJson}>
         <div className="stack">
           <p className="small muted">

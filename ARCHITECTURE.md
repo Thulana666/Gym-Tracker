@@ -48,7 +48,7 @@ lib/demo/                   the moving figure on exercise pages: body.js (pose t
                             moves.js (one movement per built-in exercise), stage.js (WebGL, no library)
 lib/coach/                  666 AI Coach: AI connection, data look-ups, saved chats, insight cards
 lib/client/                 browser-only helpers (api client, data cache, outbox, active workout, PWA)
-lib/integrations/           wearable import contract (not connected yet)
+lib/integrations/           wearable data: one shape per day and how it merges (see §9)
 models/                     Mongoose schemas
 data/                       seed data: exercises, default programme, foods, achievements
 data/poya.js                Poya days (gym closed, so rest days); add each year once it is gazetted
@@ -57,6 +57,7 @@ public/sw-lock.js           rules for the lock-screen card, loaded by sw.js and 
 public/icons/               app icons and in-app logo, built from assets/brand/logo-source.webp
 scripts/build-icons.mjs     `npm run icons`: regenerates public/icons from the logo
 proxy.js                    auth gate for pages (Next 16 "proxy", formerly middleware)
+android/                    666 Sync, the phone app that reads Health Connect (see §9)
 scripts/dev-db.mjs          local MongoDB for development (real mongod, persistent dbPath)
 ```
 
@@ -80,13 +81,15 @@ All documents carry `user` (ObjectId) and timestamps. Every query filters by `us
 | `nutrition_logs` | dateKey, meal, foodId/name snapshot, grams, macros snapshot; water entries |
 | `saved_meals`, `meal_plans` | meal templates and weekday plans |
 | `cardio_sessions` | type, duration, distance, speed, incline, HR, calories, intensity, sessionId |
-| `recovery_logs` | one per dateKey: sleep, quality, soreness, fatigue, energy, stress, source |
+| `recovery_logs` | one per dateKey: sleep, quality, soreness, fatigue, energy, stress, source ('device' when only a phone filled it in), device {steps, restingHr, hrvMs, sleepHours} |
 | `achievements` | unlocked badge + unlockedAt + seen |
 | `notifications` | in-app notifications (PRs, unlocks, sync issues) |
 | `invites` | sign-up codes made by the owner: code, note, maxUses, usedCount, expiresAt (removed by MongoDB after that) |
 | `coachchats` | 666 AI Coach conversations: title, messages[{role, text, status, sources, proposals}], reply (lock while an answer is written) |
 | `coachusages` | questions and AI tokens per user and day, for the limits; removed by MongoDB after 60 days |
 | `push_devices` | browsers registered for push: endpoint, keys, `alertAt` (rest end being waited for) |
+| `syncdevices` | phones linked with 666 Sync: name, tokenHash, syncedAt, lastDay |
+| `synccodes` | codes that link a phone: codeHash, expiresAt (removed by MongoDB after that) |
 | GridFS `uploads` | images (progress photos, avatar, exercise refs); metadata.user enforced on read |
 
 ### Workout session shape (uniform for straight sets, supersets and dropsets)
@@ -127,6 +130,8 @@ nutrition/copy  nutrition/summary
 cardio[/id]  recovery  achievements  export (json|csv)  import (json backup)
 coach  coach/insights  coach/messages (POST, streams NDJSON)  coach/chats/[id] (GET/PATCH/DELETE)
 coach/chats/[id]/stop  coach/chats/[id]/proposals/[pid] (PATCH)
+sync (GET, POST a code)  sync/[id] (DELETE)  sync/data (DELETE)
+sync/link (POST with a code, DELETE)  sync/days (POST)   called by the phone app with its own key
 ```
 
 ## 5. Offline & sync
@@ -213,7 +218,8 @@ the end of a rest. Two parts cover that:
 ## 7. Security
 
 * bcrypt (12 rounds) password hashes; JWT (HS256, `jose`) in an httpOnly, SameSite=Lax,
-  Secure (prod) cookie; `tokenVersion` revokes sessions on password change / "log out all".
+  Secure (prod) cookie; `tokenVersion` revokes sessions on password change / "log out all",
+  which also unlinks 666 Sync phones.
 * Account lock for 15 min after 5 failed logins.
 * After the first account, sign-up needs an invite code (`invites`: 10 random characters, a
   set number of uses, 30 days). The owner, meaning the oldest account, creates and cancels them
@@ -284,13 +290,33 @@ spending limit at the provider as well. Claude Opus 5.6 requires that Anthropic 
 30 days. With a direct key, Anthropic's refusal fallback is on: if a safety filter declines an
 ordinary question, another Claude model answers it.
 
-## 9. Wearables (future)
+## 9. Health Connect and 666 Sync
 
-`lib/integrations/wearables.js` lists the planned sources (Apple Health, Health Connect,
-Garmin, Fitbit), `normaliseDay()` maps a provider's daily export to one shape, and
-`mergeWearableDay()` only fills fields the athlete has not entered, storing device values
-under `RecoveryLog.device` so manual and imported data never overwrite each other.
-Nothing is connected yet; each provider needs its own OAuth app and sync job.
+A web page cannot read Health Connect, so a small Android app does it: 666 Sync, in `android/`
+(Kotlin, one screen, no accounts or keys of its own). It reads sleep, steps, resting heart rate
+and heart rate variability, and sends one number per day for each to this site only.
+
+* **Linking.** Settings → Data makes an 8-character code (`synccodes`: hashed, 10 minutes, works
+  once, a new one replaces the last). `POST sync/link` trades it for a random 256-bit key that
+  stays on the phone; `syncdevices` keeps its hash. The key can add days and unlink itself, and
+  can read nothing. At most 5 phones. "Sign out everywhere" and deleting the account remove them;
+  a backup never contains them.
+* **Days.** The first sync and "Sync now" send 30 days, the background job (WorkManager, about
+  every 4 hours, if background reading is allowed) sends 7. Steps and resting heart rate are
+  Health Connect's own daily totals, which leave out double counting. A night belongs to the day
+  it ended on, comes from one source app, and leaves out time awake.
+* **Merging.** `mergeWearableDay()` stores the numbers under `RecoveryLog.device` and fills
+  `sleepHours` only while the athlete has not typed it (`device.sleepFromDevice`). Emptying the
+  field brings the device value back. Odd readings are dropped one by one by `normaliseDay()`.
+* **Not a check-in.** A day that only a phone filled in has `source: 'device'`. It counts towards
+  sleep averages, but gives no readiness score and does not count for achievements or "last three
+  check-ins" (`isCheckIn()`). Steps and heart rate are shown as recorded, with no advice drawn
+  from them, and are not sent to the 666 AI Coach.
+* **Building it.** `android/README.md`. The signing key is private and git-ignored: an update only
+  installs over a copy signed with the same key.
+
+Apple Health, Garmin and Fitbit are listed in `lib/integrations/wearables.js` as planned. Each
+needs its own app or OAuth connection, then the same merge.
 
 ## 10. Environment
 

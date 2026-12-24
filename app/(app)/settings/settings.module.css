@@ -73,6 +73,22 @@
   font-size: var(--fs-sm);
   letter-spacing: 0.04em;
 }
+.syncCode {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 18px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  text-align: center;
+}
+.syncCode strong {
+  font-family: var(--font-mono);
+  font-size: clamp(1.7rem, 8vw, 2.3rem);
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+}
 .inviteX {
   flex: none;
   display: grid;

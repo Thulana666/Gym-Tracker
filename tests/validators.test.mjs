@@ -19,7 +19,8 @@ test('create schemas keep their defaults', () => {
   assert.deepEqual(ex.instructions, []);
 });
 
-import { normaliseDay, mergeWearableDay } from '../lib/integrations/wearables.js';
+import { normaliseDay, mergeWearableDay, checkInSleep, withoutDevice } from '../lib/integrations/wearables.js';
+import { readiness, recoveryObservations } from '../lib/calc/recovery.js';
 
 test('wearable data fills gaps but never overwrites what the athlete entered', () => {
   const day = normaliseDay({ dateKey: '2026-12-20', sleepHours: 6.83, restingHr: 52, hrvMs: 900 }, 'garmin');
@@ -31,6 +32,38 @@ test('wearable data fills gaps but never overwrites what the athlete entered', (
   assert.equal(empty.sleepHours, 6.8);
   assert.equal(empty.device.sleepFromDevice, true);
   assert.equal(normaliseDay({ dateKey: 'yesterday' }, 'garmin'), null);
+});
+
+test('a corrected night follows the device, until the athlete types their own', () => {
+  const night = (h) => normaliseDay({ dateKey: '2026-12-20', sleepHours: h }, 'health_connect');
+  const first = mergeWearableDay(null, night(5));
+  const later = mergeWearableDay(first, night(7.52));
+  assert.equal(later.sleepHours, 7.5, 'the device replaces its own earlier value');
+  assert.deepEqual(checkInSleep(6, later.device), { sleepHours: 6, 'device.sleepFromDevice': false });
+  assert.deepEqual(checkInSleep(null, later.device), { sleepHours: 7.5, 'device.sleepFromDevice': true }, 'an empty field uses the device');
+  assert.deepEqual(checkInSleep(6, undefined), { sleepHours: 6 });
+  const typed = { ...later, sleepHours: 6, device: { ...later.device, sleepFromDevice: false } };
+  const again = mergeWearableDay(typed, night(8));
+  assert.equal(again.sleepHours, 6, 'typed sleep stays');
+  assert.equal(again.device.sleepHours, 8, 'the device value is kept beside it');
+  assert.equal(mergeWearableDay(first, normaliseDay({ dateKey: '2026-12-20', steps: 4000.4 }, 'health_connect')).device.sleepHours, 5, 'steps alone do not remove the night');
+});
+
+test('taking the device data away leaves only what the athlete entered', () => {
+  const device = { source: 'health_connect', steps: 9000, sleepHours: 7, sleepFromDevice: true };
+  assert.equal(withoutDevice({ dateKey: '2026-12-20', source: 'device', sleepHours: 7, device }), null);
+  assert.deepEqual(withoutDevice({ source: 'manual', sleepHours: 7, soreness: 2, device }), { source: 'manual', sleepHours: null, soreness: 2 });
+  assert.deepEqual(withoutDevice({ source: 'manual', sleepHours: 6, device: { ...device, sleepFromDevice: false } }), { source: 'manual', sleepHours: 6 });
+});
+
+test('a day that only a phone filled in is not a check-in', () => {
+  const device = (dateKey) => ({ dateKey, source: 'device', sleepHours: 8, device: { source: 'health_connect', sleepHours: 8 } });
+  assert.equal(readiness(device('2026-12-20')), null, 'no readiness from sleep alone');
+  assert.ok(readiness({ dateKey: '2026-12-20', source: 'manual', sleepHours: 8 }).score > 0);
+  const tired = ['2026-12-15', '2026-12-16', '2026-12-17'].map((dateKey) => ({ dateKey, fatigue: 5 }));
+  const texts = recoveryObservations({ logs: [...tired, device('2026-12-18'), device('2026-12-19'), device('2026-12-20')], today: '2026-12-20' }).map((o) => o.text);
+  assert.ok(texts.some((t) => t.includes('last three check-ins')), 'phone days do not push check-ins out');
+  assert.ok(texts.some((t) => t.includes('averaged 8 h')), 'their nights count towards average sleep');
 });
 
 test('schedule modes need a name and a full week, and an edit may send only one of them', () => {

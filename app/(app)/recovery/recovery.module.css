@@ -40,6 +40,20 @@
 .wear {
   margin-top: 16px;
 }
+.setup {
+  text-decoration: underline;
+  text-decoration-color: var(--orange);
+  text-underline-offset: 3px;
+}
+.device {
+  display: grid;
+  gap: 20px;
+}
+.deviceStats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
 .providers {
   list-style: none;
   display: grid;
@@ -63,6 +77,12 @@
   }
 }
 @media (max-width: 520px) {
+  .deviceStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .deviceStats > :first-child:nth-last-child(3) {
+    grid-column: 1 / -1;
+  }
   .scales,
   .muscles {
     grid-template-columns: 1fr;
