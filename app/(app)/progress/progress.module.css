@@ -146,8 +146,14 @@
   }
 }
 @media (max-width: 560px) {
+  /* The picker takes a row of its own, the buttons share the next one */
   .pickRow {
-    flex-direction: column;
-    align-items: stretch;
+    flex-wrap: wrap;
+  }
+  .pickRow > * {
+    flex: 1;
+  }
+  .pickRow > :first-child {
+    flex: 1 0 100%;
   }
 }

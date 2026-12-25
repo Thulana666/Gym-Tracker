@@ -425,8 +425,19 @@
     border: 1px solid var(--glass-border);
     font-size: 14px;
   }
+  /* Room for the bottom menu, and for what floats above it while it is there */
   .content {
-    padding-bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + 24px);
+    --above-menu: 24px;
+    padding-bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + var(--above-menu));
+  }
+  .main:has(~ [data-coach-button]) .content {
+    --above-menu: 72px;
+  }
+  .main:has(~ .resume) .content {
+    --above-menu: 84px;
+  }
+  .main:has(~ [data-coach-button]):has(~ .resume) .content {
+    --above-menu: 138px;
   }
   .resume {
     left: 0;

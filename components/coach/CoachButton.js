@@ -31,7 +31,7 @@ function Floating() {
   const training = useSyncExternalStore(subscribeActive, () => !!loadActive(), () => false);
   useLayoutEffect(() => movable(area.current, link.current, 't666:coach-button'), []);
   return (
-    <div className={styles.area} ref={area} data-training={training || undefined}>
+    <div className={styles.area} data-coach-button ref={area} data-training={training || undefined}>
       <Link href="/coach" ref={link} className={styles.button} draggable={false} aria-label="666 AI Coach" aria-describedby="coach-button-tip">
         <span className={styles.face}>
           <Mark />
