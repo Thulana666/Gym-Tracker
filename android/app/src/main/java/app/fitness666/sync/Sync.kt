@@ -36,7 +36,8 @@ object Sync {
             val granted = health.granted()
             if (granted.none { it in DATA }) return@withContext
             val today = LocalDate.now()
-            val from = today.minusDays(if (all || store.daysSent == 0) ALL_DAYS else LATER_DAYS)
+            val full = all || store.daysSent == 0 || store.lookedWith != granted
+            val from = today.minusDays(if (full) ALL_DAYS else LATER_DAYS)
             val days = try {
                 health.days(from, today, granted)
             } catch (e: IOException) {
@@ -44,6 +45,7 @@ object Sync {
             }
             try {
                 store.synced(if (days.isEmpty()) 0 else Site.send(token, days))
+                if (full) store.looked(days, granted)
             } catch (e: Refused) {
                 if (e.status == 401) {
                     store.unlink(context.getString(R.string.link_ended))

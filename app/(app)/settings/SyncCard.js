@@ -75,7 +75,7 @@ export default function SyncCard() {
     <Card title="666 Sync" icon={Smartphone}>
       <div className="stack">
         <p className="small muted">
-          666 Sync is a small Android app that copies your sleep, steps, resting heart rate and heart rate variability from Health Connect to the Recovery page. It never replaces what you type yourself.
+          666 Sync is a small Android app that copies your sleep, steps, heart rate and calories burned from Health Connect to the Recovery page. It never replaces what you type yourself.
         </p>
         {phones.length > 0 && (
           <ul className={styles.invites}>
@@ -123,7 +123,7 @@ export default function SyncCard() {
         title={asking === 'data' ? 'Delete synced data?' : `Disconnect ${asking?.name || 'this phone'}?`}
         message={
           asking === 'data'
-            ? `Steps, heart rate and sleep that came from 666 Sync are removed. Your own check-ins stay.${phones.length ? ' A linked phone sends the last days again at its next sync, so disconnect it first if you want them gone for good.' : ''}`
+            ? `Sleep, steps, heart rate and calories that came from 666 Sync are removed. Your own check-ins stay.${phones.length ? ' A linked phone sends the last days again at its next sync, so disconnect it first if you want them gone for good.' : ''}`
             : 'It stops sending data straight away. What is already on the Recovery page stays.'
         }
         confirmLabel={asking === 'data' ? 'Delete' : 'Disconnect'}

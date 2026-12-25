@@ -12,6 +12,7 @@ import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.core.view.isVisible
 import androidx.health.connect.client.HealthConnectClient
@@ -36,13 +37,12 @@ class MainActivity : ComponentActivity() {
     private val change by lazy { findViewById<Button>(R.id.change) }
     private val unlink by lazy { findViewById<Button>(R.id.unlink) }
 
-    private val ask = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { store.asked() }
+    private val ask = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { store.asked(Health(this).wanted()) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         showFullScreen(R.layout.main)
         findViewById<View>(R.id.privacy).setOnClickListener { startActivity(Intent(this, PrivacyActivity::class.java)) }
-        change.setOnClickListener { openHealthConnect() }
         unlink.setOnClickListener { confirmUnlink() }
         code.setOnEditorActionListener { _, action, _ -> (action == EditorInfo.IME_ACTION_DONE).also { if (it) link() } }
     }
@@ -50,11 +50,14 @@ class MainActivity : ComponentActivity() {
     // Runs when the app opens and after every trip to a Health Connect screen, where the answer may have changed.
     override fun onResume() {
         super.onResume()
-        lifecycleScope.launch {
-            refresh()
-            val stale = System.currentTimeMillis() - store.syncedAt > 15 * DateUtils.MINUTE_IN_MILLIS
-            if (store.token != null && granted.any { it in DATA } && (stale || store.daysSent == 0)) sync()
-        }
+        lifecycleScope.launch { catchUp() }
+    }
+
+    /** Shows how things stand, and syncs when that is due: also right after linking, when access was allowed before. */
+    private suspend fun catchUp() {
+        refresh()
+        val stale = System.currentTimeMillis() - store.syncedAt > 15 * DateUtils.MINUTE_IN_MILLIS
+        if (store.token != null && granted.any { it in DATA } && (stale || store.daysSent == 0 || store.lookedWith != granted)) sync()
     }
 
     private suspend fun refresh() {
@@ -94,7 +97,11 @@ class MainActivity : ComponentActivity() {
                 title.text = if (store.athlete.isBlank()) getString(R.string.linked) else getString(R.string.linked_as, store.athlete)
                 text.text = statusText()
                 primary.setText(if (busy) R.string.syncing else R.string.sync_button)
-                primary.setOnClickListener { lifecycleScope.launch { sync(all = true) } }
+                primary.setOnClickListener { lifecycleScope.launch { sync() } }
+                // A new version may be able to read more. Android's question for that appears once, then Health Connect is the way in.
+                val more = Health(this).wanted() - granted - store.askedFor
+                change.setText(if (more.isEmpty()) R.string.change_button else R.string.more_button)
+                change.setOnClickListener { if (more.isEmpty()) openHealthConnect() else ask.launch(Health(this).wanted()) }
                 Sync.schedule(this)
             }
         }
@@ -108,8 +115,17 @@ class MainActivity : ComponentActivity() {
             val sent = store.daysSent
             add(getString(R.string.last_sync, time) + ". " + if (sent > 0) resources.getQuantityString(R.plurals.days_sent, sent, sent) else getString(R.string.nothing_found))
         }
-        val names = listOf(READ_SLEEP to R.string.sleep, READ_STEPS to R.string.steps, READ_RESTING to R.string.resting, READ_HRV to R.string.hrv)
-        add(getString(R.string.shares, names.filter { it.first in granted }.joinToString { getString(it.second) }) + ".")
+        if (at != 0L) {
+            add(getString(R.string.found) + Kind.entries.joinToString("") { k ->
+                val n = store.found(k)
+                "\n" + getString(k.label) + ": " + when {
+                    k.permission !in granted -> getString(R.string.not_allowed)
+                    n == 0 -> getString(R.string.none)
+                    else -> resources.getQuantityString(R.plurals.days, n, n)
+                }
+            })
+            if (store.daysSent > 0 && Kind.entries.any { it.permission in granted && store.found(it) == 0 }) add(getString(R.string.none_help))
+        }
         add(getString(if (BACKGROUND in granted) R.string.auto_on else R.string.auto_off))
     }.joinToString("\n\n")
 
@@ -135,12 +151,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private suspend fun sync(all: Boolean = false) {
+    private suspend fun sync() {
         if (busy) return
         busy = true
         show()
         try {
-            Sync.run(applicationContext, all)
+            Sync.run(applicationContext, all = true)
         } catch (e: IOException) {
             // Sync has already noted what went wrong.
         } catch (e: Exception) {
@@ -183,8 +199,9 @@ class MainActivity : ComponentActivity() {
                 getString(R.string.no_connection)
             }
             busy = false
+            if (error == null) return@launch catchUp()
             refresh()
-            if (error != null) warn(error)
+            warn(error)
         }
     }
 
@@ -193,13 +210,16 @@ class MainActivity : ComponentActivity() {
         problem.text = message
     }
 
-    private fun openHealthConnect() = open(HealthConnectClient.getHealthConnectManageDataIntent(this))
+    /** Opens Health Connect's first page, with a hint for the rest: Android lets no app open its own switches there. */
+    private fun openHealthConnect() {
+        if (open(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS))) Toast.makeText(this, R.string.way_in, Toast.LENGTH_LONG).show()
+    }
 
-    private fun open(intent: Intent) {
-        try {
-            startActivity(intent)
-        } catch (e: ActivityNotFoundException) {
-            warn(getString(R.string.read_failed))
-        }
+    private fun open(intent: Intent): Boolean = try {
+        startActivity(intent)
+        true
+    } catch (e: ActivityNotFoundException) {
+        warn(getString(R.string.read_failed))
+        false
     }
 }

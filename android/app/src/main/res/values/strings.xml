@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">666 Sync</string>
-    <string name="subtitle">Sends your sleep, steps and heart rate from Health Connect to 666 Fitness.</string>
+    <string name="subtitle">Sends your sleep, steps, heart rate and calories from Health Connect to 666 Fitness.</string>
 
     <string name="link_title">Link your account</string>
     <string name="link_steps">1. Open 666 Fitness and go to Settings, then Data.\n2. In the 666 Sync card, tap Get a code.\n3. Type the code here within 10 minutes.</string>
@@ -11,9 +11,10 @@
     <string name="link_ended">This phone was disconnected from 666 Fitness. Get a new code to link it again.</string>
 
     <string name="allow_title">Choose what to share</string>
-    <string name="allow_text">Next, Android asks what 666 Sync may read. Pick any of sleep, steps, resting heart rate and heart rate variability. It never changes anything in Health Connect.</string>
+    <string name="allow_text">Next, Android asks what 666 Sync may read. Pick any of sleep, steps, heart rate and calories burned. It never changes anything in Health Connect.</string>
     <string name="allow_button">Choose in Health Connect</string>
     <string name="allow_again">Nothing is allowed yet. Open Health Connect, tap App permissions, then 666 Sync, and turn on what you want to share.</string>
+    <string name="way_in">Tap App permissions, then 666 Sync.</string>
     <string name="open_settings">Open Health Connect</string>
 
     <string name="linked_as">Linked to %1$s</string>
@@ -25,16 +26,27 @@
         <item quantity="other">%1$d days sent.</item>
     </plurals>
     <string name="nothing_found">Health Connect has nothing to share yet. Open the app of your watch or band and turn on Health Connect in its settings.</string>
-    <string name="shares">Sharing: %1$s</string>
-    <string name="sleep">sleep</string>
-    <string name="steps">steps</string>
-    <string name="resting">resting heart rate</string>
-    <string name="hrv">heart rate variability</string>
+    <string name="found">In Health Connect, last 30 days:</string>
+    <string name="sleep">Sleep</string>
+    <string name="steps">Steps</string>
+    <string name="heart">Heart rate</string>
+    <string name="resting">Resting heart rate</string>
+    <string name="hrv">Heart rate variability</string>
+    <string name="total_kcal">Calories burned</string>
+    <string name="active_kcal">Active calories</string>
+    <plurals name="days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="none">none</string>
+    <string name="not_allowed">not allowed</string>
+    <string name="none_help">Where it says none, your watch or band has not put anything in Health Connect. In its own app, open the Health Connect settings and turn that item on. Not every watch shares everything.</string>
     <string name="auto_on">Syncs by itself about every four hours.</string>
     <string name="auto_off">Syncs when you open this app. To let it sync by itself, turn on background reading for 666 Sync in Health Connect.</string>
     <string name="sync_button">Sync now</string>
     <string name="syncing">Syncing…</string>
     <string name="change_button">Change what is shared</string>
+    <string name="more_button">Allow more</string>
     <string name="unlink_button">Disconnect</string>
     <string name="unlink_title">Disconnect this phone?</string>
     <string name="unlink_text">666 Sync stops sending data. What 666 Fitness already has stays there.</string>
@@ -49,6 +61,6 @@
 
     <string name="privacy_link">What happens to my data</string>
     <string name="privacy_title">Your health data</string>
-    <string name="privacy_text">666 Sync reads only what you allow: time asleep, steps, resting heart rate and heart rate variability.\n\nIt sends one number per day for each of them to your own 666 Fitness account, where they appear on the Recovery page. The app sends nothing else, and sends it nowhere else.\n\nThe app does not keep a copy of your health data on this phone and never writes to Health Connect.\n\nYou can stop at any time: disconnect here, disconnect in 666 Fitness under Settings, or take the permission away in Health Connect. To delete what was already sent, use the 666 Sync card in 666 Fitness.</string>
+    <string name="privacy_text">666 Sync reads only what you allow: time asleep, steps, heart rate, resting heart rate, heart rate variability and calories burned.\n\nIt sends daily numbers, such as total steps and average, lowest and highest heart rate, to your own 666 Fitness account, where they appear on the Recovery page. The app sends nothing else, and sends it nowhere else.\n\nThe app does not keep a copy of your health data on this phone and never writes to Health Connect.\n\nYou can stop at any time: disconnect here, disconnect in 666 Fitness under Settings, or take the permission away in Health Connect. To delete what was already sent, use the 666 Sync card in 666 Fitness.</string>
     <string name="close">Close</string>
 </resources>

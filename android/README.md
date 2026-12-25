@@ -1,7 +1,6 @@
 # 666 Sync
 
-Reads sleep, steps, resting heart rate and heart rate variability from Health Connect and sends
-them to 666 Fitness. How it fits together: `ARCHITECTURE.md` §9 in the folder above.
+Reads sleep, steps, heart rate and calories burned from Health Connect and sends them to 666 Fitness. How it fits together: `ARCHITECTURE.md` §9 in the folder above.
 
 ## Build
 

@@ -26,7 +26,12 @@ object Site {
             val o = JSONObject().put("dateKey", d.date.toString())
             d.sleepHours?.let { o.put("sleepHours", (it * 100).roundToInt() / 100.0) }
             d.steps?.let { o.put("steps", it) }
+            d.hrAvg?.let { o.put("hrAvg", it) }
+            d.hrMin?.let { o.put("hrMin", it) }
+            d.hrMax?.let { o.put("hrMax", it) }
             d.restingHr?.let { o.put("restingHr", it) }
+            d.totalKcal?.let { o.put("totalKcal", it.roundToInt()) }
+            d.activeKcal?.let { o.put("activeKcal", it.roundToInt()) }
             d.hrvMs?.let { o.put("hrvMs", (it * 10).roundToInt() / 10.0) }
             list.put(o)
         }

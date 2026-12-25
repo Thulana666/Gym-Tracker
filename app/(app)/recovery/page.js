@@ -159,13 +159,24 @@ function CheckIn({ data, date, setDate, onSaved }) {
   );
 }
 
+// `today`: how today's number is described. `range`: the day's lowest and highest beside its average.
 const DEVICE_STATS = [
-  { key: 'steps', label: 'Steps' },
+  { key: 'sleepHours', label: 'Sleep', unit: 'h', digits: 1, today: 'last night' },
+  { key: 'steps', label: 'Steps', today: 'today so far' },
+  { key: 'hrAvg', label: 'Heart rate, average', unit: 'bpm', range: ['hrMin', 'hrMax'], today: 'today so far' },
   { key: 'restingHr', label: 'Resting heart rate', unit: 'bpm' },
   { key: 'hrvMs', label: 'Heart rate variability', unit: 'ms' },
+  { key: 'totalKcal', label: 'Calories burned', unit: 'kcal', today: 'today so far' },
+  { key: 'activeKcal', label: 'Active calories', unit: 'kcal', today: 'today so far' },
 ];
 
-/** What 666 Sync brought in besides sleep, as recorded: no scores and no advice drawn from it. */
+/** What a linked phone has not sent at all, so an empty spot on the page is explained. */
+function notReceived(logs) {
+  const has = (...keys) => logs.some((l) => keys.some((k) => l.device?.[k] != null));
+  return [!has('sleepHours') && 'sleep', !has('steps') && 'steps', !has('hrAvg', 'restingHr') && 'heart rate', !has('totalKcal', 'activeKcal') && 'calories'].filter(Boolean);
+}
+
+/** What 666 Sync brought in, as recorded: no scores and no advice drawn from it. */
 function DeviceCard({ logs }) {
   const days = logs.filter((l) => DEVICE_STATS.some((s) => l.device?.[s.key] != null)).map((l) => ({ dateKey: l.dateKey, ...l.device }));
   if (!days.length) return null;
@@ -181,10 +192,13 @@ function DeviceCard({ logs }) {
             <div key={s.key} className="stat">
               <span className="stat-label">{s.label}</span>
               <span className="stat-value">
-                {fmtNumber(s.day[s.key], 0)}
+                {fmtNumber(s.day[s.key], s.digits || 0)}
                 {s.unit && <small> {s.unit}</small>}
               </span>
-              <span className="xs muted">{s.day.dateKey === today ? (s.key === 'steps' ? 'today so far' : 'today') : fmtDate(s.day.dateKey)}</span>
+              <span className="xs muted">
+                {s.range && s.range.every((k) => s.day[k] != null) && `${s.day[s.range[0]]} to ${s.day[s.range[1]]}, `}
+                {s.day.dateKey === today ? s.today || 'today' : fmtDate(s.day.dateKey)}
+              </span>
             </div>
           ))}
         </div>
@@ -195,7 +209,7 @@ function DeviceCard({ logs }) {
             data={days}
             columns={[
               { key: 'dateKey', label: 'Date', format: (v) => fmtDate(v) },
-              ...DEVICE_STATS.map((s) => ({ key: s.key, label: s.unit ? `${s.label} (${s.unit})` : s.label, align: 'right', format: (v) => (v == null ? '—' : fmtNumber(v, 0)) })),
+              ...stats.map((s) => ({ key: s.key, label: s.unit ? `${s.label} (${s.unit})` : s.label, align: 'right', format: (v) => (v == null ? '—' : fmtNumber(v, s.digits || 0)) })),
             ]}
           >
             <ColumnChart data={rangeKeys(first, today).map((d) => ({ dateKey: d, steps: steps.get(d) ?? null }))} xKey="dateKey" series={[{ key: 'steps', label: 'Steps' }]} height={200} />
@@ -309,10 +323,15 @@ export default function RecoveryPage() {
       <DeviceCard logs={data.logs} />
 
       <Card title="Wearables" icon={Watch} tight className={styles.wear}>
+        {data.sync?.syncedAt && notReceived(data.logs).length > 0 && (
+          <p className={`small ${styles.missing}`}>
+            Nothing has arrived for {new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(notReceived(data.logs))} in the last 30 days. Open 666 Sync on your phone: it lists what is allowed and what Health Connect has.
+          </p>
+        )}
         <p className="small">
           {data.sync?.linked
             ? `Health Connect is linked through the 666 Sync phone app. ${data.sync.syncedAt ? `Last sync ${fmtWhen(data.sync.syncedAt)}.` : 'Nothing has arrived yet: open 666 Sync on your phone.'} What you type in a check-in is never replaced.`
-            : 'Many watches and bands share their data with Health Connect on Android. The 666 Sync phone app copies sleep, steps, resting heart rate and heart rate variability from there. The other sources are planned.'}{' '}
+            : 'Many watches and bands share their data with Health Connect on Android. The 666 Sync phone app copies sleep, steps, heart rate and calories burned from there. The other sources are planned.'}{' '}
           <Link href="/settings?tab=data" className={styles.setup}>
             {data.sync?.linked ? 'Manage 666 Sync' : 'Set up 666 Sync'}
           </Link>

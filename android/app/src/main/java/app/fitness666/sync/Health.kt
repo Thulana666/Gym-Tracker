@@ -3,12 +3,16 @@ package app.fitness666.sync
 import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.HealthConnectFeatures
+import androidx.health.connect.client.aggregate.AggregateMetric
 import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
+import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
@@ -24,15 +28,29 @@ data class Day(
     val date: LocalDate,
     var sleepHours: Double? = null,
     var steps: Long? = null,
+    var hrAvg: Long? = null,
+    var hrMin: Long? = null,
+    var hrMax: Long? = null,
     var restingHr: Long? = null,
     var hrvMs: Double? = null,
+    var totalKcal: Double? = null,
+    var activeKcal: Double? = null,
 )
 
-val READ_SLEEP = HealthPermission.getReadPermission(SleepSessionRecord::class)
-val READ_STEPS = HealthPermission.getReadPermission(StepsRecord::class)
-val READ_RESTING = HealthPermission.getReadPermission(RestingHeartRateRecord::class)
-val READ_HRV = HealthPermission.getReadPermission(HeartRateVariabilityRmssdRecord::class)
-val DATA = setOf(READ_SLEEP, READ_STEPS, READ_RESTING, READ_HRV)
+/** What the app can read: the permission for it, its name on the screen, and whether a day has it. */
+enum class Kind(record: KClass<out Record>, val label: Int, val on: (Day) -> Boolean) {
+    SLEEP(SleepSessionRecord::class, R.string.sleep, { it.sleepHours != null }),
+    STEPS(StepsRecord::class, R.string.steps, { it.steps != null }),
+    HEART(HeartRateRecord::class, R.string.heart, { it.hrAvg != null }),
+    RESTING(RestingHeartRateRecord::class, R.string.resting, { it.restingHr != null }),
+    HRV(HeartRateVariabilityRmssdRecord::class, R.string.hrv, { it.hrvMs != null }),
+    TOTAL(TotalCaloriesBurnedRecord::class, R.string.total_kcal, { it.totalKcal != null }),
+    ACTIVE(ActiveCaloriesBurnedRecord::class, R.string.active_kcal, { it.activeKcal != null });
+
+    val permission = HealthPermission.getReadPermission(record)
+}
+
+val DATA = Kind.entries.map { it.permission }.toSet()
 const val BACKGROUND = HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND
 
 class Health(context: Context) {
@@ -50,24 +68,55 @@ class Health(context: Context) {
     suspend fun days(from: LocalDate, to: LocalDate, granted: Set<String>): List<Day> {
         val days = generateSequence(from) { it.plusDays(1) }.takeWhile { it <= to }.associateWith { Day(it) }
         dailyTotals(from, to, granted, days)
-        if (READ_HRV in granted) hrv(from, to, days)
-        if (READ_SLEEP in granted) sleep(from, to, days)
-        return days.values.filter { it.sleepHours != null || it.steps != null || it.restingHr != null || it.hrvMs != null }
+        if (Kind.HRV.permission in granted) hrv(from, to, days)
+        if (Kind.SLEEP.permission in granted) sleep(from, to, days)
+        if (Kind.TOTAL.permission in granted) totalCalories(from, to, days)
+        return days.values.filter { day -> Kind.entries.any { it.on(day) } }
     }
 
     /** Health Connect adds these up itself, so steps counted by both a watch and a phone are not counted twice. */
     private suspend fun dailyTotals(from: LocalDate, to: LocalDate, granted: Set<String>, days: Map<LocalDate, Day>) {
-        val metrics = buildSet {
-            if (READ_STEPS in granted) add(StepsRecord.COUNT_TOTAL)
-            if (READ_RESTING in granted) add(RestingHeartRateRecord.BPM_AVG)
+        val metrics = buildSet<AggregateMetric<*>> {
+            if (Kind.STEPS.permission in granted) add(StepsRecord.COUNT_TOTAL)
+            if (Kind.HEART.permission in granted) addAll(listOf(HeartRateRecord.BPM_AVG, HeartRateRecord.BPM_MIN, HeartRateRecord.BPM_MAX))
+            if (Kind.RESTING.permission in granted) add(RestingHeartRateRecord.BPM_AVG)
+            if (Kind.ACTIVE.permission in granted) add(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL)
         }
         if (metrics.isEmpty()) return
         val range = TimeRangeFilter.between(from.atStartOfDay(), to.plusDays(1).atStartOfDay())
         for (row in client.aggregateGroupByPeriod(AggregateGroupByPeriodRequest(metrics, range, Period.ofDays(1)))) {
             val day = days[row.startTime.toLocalDate()] ?: continue
             day.steps = row.result[StepsRecord.COUNT_TOTAL]
+            day.hrAvg = row.result[HeartRateRecord.BPM_AVG]
+            day.hrMin = row.result[HeartRateRecord.BPM_MIN]
+            day.hrMax = row.result[HeartRateRecord.BPM_MAX]
             day.restingHr = row.result[RestingHeartRateRecord.BPM_AVG]
+            day.activeKcal = row.result[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories
         }
+    }
+
+    /**
+     * Added up here, because Health Connect fills the gaps in its own total with an estimate for an average
+     * person, even on days without a single record. When several apps recorded a day, the fullest one counts.
+     */
+    private suspend fun totalCalories(from: LocalDate, to: LocalDate, days: Map<LocalDate, Day>) {
+        val zone = ZoneId.systemDefault()
+        read(TotalCaloriesBurnedRecord::class, from.atStartOfDay(zone).toInstant(), to.plusDays(1).atStartOfDay(zone).toInstant())
+            .groupBy { it.startTime.atZone(it.startZoneOffset ?: zone).toLocalDate() }
+            .forEach { (date, all) -> days[date]?.totalKcal = all.groupBy { it.metadata.dataOrigin.packageName }.values.maxOf { burned(it) } }
+    }
+
+    /** One app's calories: where two records overlap, only the part not yet counted is added. */
+    private fun burned(records: List<TotalCaloriesBurnedRecord>): Double {
+        var total = 0.0
+        var end = Instant.MIN
+        for (r in records.sortedBy { it.startTime }) {
+            val start = maxOf(r.startTime, end)
+            if (r.endTime <= start) continue
+            total += r.energy.inKilocalories * Duration.between(start, r.endTime).toMillis() / Duration.between(r.startTime, r.endTime).toMillis()
+            end = r.endTime
+        }
+        return total
     }
 
     private suspend fun hrv(from: LocalDate, to: LocalDate, days: Map<LocalDate, Day>) {

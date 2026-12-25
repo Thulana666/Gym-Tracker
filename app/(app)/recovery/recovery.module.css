@@ -40,6 +40,9 @@
 .wear {
   margin-top: 16px;
 }
+.missing {
+  margin-bottom: 10px;
+}
 .setup {
   text-decoration: underline;
   text-decoration-color: var(--orange);
@@ -51,8 +54,8 @@
 }
 .deviceStats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 20px 16px;
 }
 .providers {
   list-style: none;
@@ -80,7 +83,7 @@
   .deviceStats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .deviceStats > :first-child:nth-last-child(3) {
+  .deviceStats > :first-child:nth-last-child(odd) {
     grid-column: 1 / -1;
   }
   .scales,

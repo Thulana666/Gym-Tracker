@@ -81,7 +81,7 @@ All documents carry `user` (ObjectId) and timestamps. Every query filters by `us
 | `nutrition_logs` | dateKey, meal, foodId/name snapshot, grams, macros snapshot; water entries |
 | `saved_meals`, `meal_plans` | meal templates and weekday plans |
 | `cardio_sessions` | type, duration, distance, speed, incline, HR, calories, intensity, sessionId |
-| `recovery_logs` | one per dateKey: sleep, quality, soreness, fatigue, energy, stress, source ('device' when only a phone filled it in), device {steps, restingHr, hrvMs, sleepHours} |
+| `recovery_logs` | one per dateKey: sleep, quality, soreness, fatigue, energy, stress, source ('device' when only a phone filled it in), device {sleepHours, steps, hrAvg, hrMin, hrMax, restingHr, hrvMs, totalKcal, activeKcal} |
 | `achievements` | unlocked badge + unlockedAt + seen |
 | `notifications` | in-app notifications (PRs, unlocks, sync issues) |
 | `invites` | sign-up codes made by the owner: code, note, maxUses, usedCount, expiresAt (removed by MongoDB after that) |
@@ -293,8 +293,8 @@ ordinary question, another Claude model answers it.
 ## 9. Health Connect and 666 Sync
 
 A web page cannot read Health Connect, so a small Android app does it: 666 Sync, in `android/`
-(Kotlin, one screen, no accounts or keys of its own). It reads sleep, steps, resting heart rate
-and heart rate variability, and sends one number per day for each to this site only.
+(Kotlin, one screen, no accounts or keys of its own). It reads sleep, steps, heart rate, resting
+heart rate, heart rate variability and calories burned, and sends daily numbers to this site only.
 
 * **Linking.** Settings → Data makes an 8-character code (`synccodes`: hashed, 10 minutes, works
   once, a new one replaces the last). `POST sync/link` trades it for a random 256-bit key that
@@ -302,15 +302,20 @@ and heart rate variability, and sends one number per day for each to this site o
   can read nothing. At most 5 phones. "Sign out everywhere" and deleting the account remove them;
   a backup never contains them.
 * **Days.** The first sync and "Sync now" send 30 days, the background job (WorkManager, about
-  every 4 hours, if background reading is allowed) sends 7. Steps and resting heart rate are
-  Health Connect's own daily totals, which leave out double counting. A night belongs to the day
-  it ended on, comes from one source app, and leaves out time awake.
+  every 4 hours, if background reading is allowed) sends 7, or 30 after more was allowed. Steps,
+  heart rate and active calories are Health Connect's own daily figures, which leave out double
+  counting. Calories burned are added up from the records of one source app per day, because
+  Health Connect's total is partly an estimate and exists even for days without a record. A night
+  belongs to the day it ended on, comes from one source app, and leaves out time awake.
+* **What is missing.** The app lists, for each kind of data, on how many of the last 30 days Health
+  Connect had it, or that it is not allowed. Only these counts are kept on the phone. The Recovery
+  page names what has not arrived at all.
 * **Merging.** `mergeWearableDay()` stores the numbers under `RecoveryLog.device` and fills
   `sleepHours` only while the athlete has not typed it (`device.sleepFromDevice`). Emptying the
   field brings the device value back. Odd readings are dropped one by one by `normaliseDay()`.
 * **Not a check-in.** A day that only a phone filled in has `source: 'device'`. It counts towards
   sleep averages, but gives no readiness score and does not count for achievements or "last three
-  check-ins" (`isCheckIn()`). Steps and heart rate are shown as recorded, with no advice drawn
+  check-ins" (`isCheckIn()`). Steps, heart rate and calories are shown as recorded, with no advice drawn
   from them, and are not sent to the 666 AI Coach.
 * **Building it.** `android/README.md`. The signing key is private and git-ignored: an update only
   installs over a copy signed with the same key.

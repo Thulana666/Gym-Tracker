@@ -34,6 +34,14 @@ test('wearable data fills gaps but never overwrites what the athlete entered', (
   assert.equal(normaliseDay({ dateKey: 'yesterday' }, 'garmin'), null);
 });
 
+test('heart rate and calories are kept as recorded, and odd readings are dropped one by one', () => {
+  const day = normaliseDay({ dateKey: '2026-12-20', hrAvg: 71.6, hrMin: 48, hrMax: 400, totalKcal: 2310.4, activeKcal: -5 }, 'health_connect');
+  assert.deepEqual([day.hrAvg, day.hrMin, day.hrMax, day.totalKcal, day.activeKcal], [72, 48, null, 2310, null]);
+  const { device } = mergeWearableDay({ dateKey: '2026-12-20', device: { source: 'health_connect', hrMax: 151, activeKcal: 400, steps: 10 } }, day);
+  assert.deepEqual(device, { source: 'health_connect', hrAvg: 72, hrMin: 48, hrMax: 151, totalKcal: 2310, activeKcal: 400, steps: 10 }, 'a missing number does not wipe an earlier one');
+  assert.equal(normaliseDay({ dateKey: '2026-12-20', hrAvg: '70', totalKcal: null }, 'health_connect').hrAvg, null);
+});
+
 test('a corrected night follows the device, until the athlete types their own', () => {
   const night = (h) => normaliseDay({ dateKey: '2026-12-20', sleepHours: h }, 'health_connect');
   const first = mergeWearableDay(null, night(5));

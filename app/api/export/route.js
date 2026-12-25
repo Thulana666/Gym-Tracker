@@ -87,7 +87,7 @@ export const GET = route(async ({ user, url, today }) => {
     csv = await simpleCsv(M.BodyMeasurement, user._id, ['dateKey', 'weightKg', 'chest', 'shoulders', 'waist', 'hips', 'neck', 'bicepL', 'bicepR', 'forearmL', 'forearmR', 'thighL', 'thighR', 'calfL', 'calfR', 'bodyFatPct', 'skeletalMuscleKg', 'fatMassKg', 'leanMassKg', 'notes']);
   else if (type === 'nutrition') csv = await simpleCsv(M.NutritionLog, user._id, ['dateKey', 'kind', 'meal', 'name', 'grams', 'kcal', 'protein', 'carbs', 'fat', 'fibre', 'waterMl']);
   else if (type === 'cardio') csv = await simpleCsv(M.CardioSession, user._id, ['dateKey', 'type', 'minutes', 'distanceKm', 'speedKmh', 'inclinePct', 'avgHr', 'maxHr', 'calories', 'intensity', 'notes']);
-  else if (type === 'recovery') csv = await simpleCsv(M.RecoveryLog, user._id, ['dateKey', 'sleepHours', 'sleepQuality', 'soreness', 'fatigue', 'energy', 'stress', 'restDay', 'notes', 'steps', 'restingHr', 'hrvMs'], 'device');
+  else if (type === 'recovery') csv = await simpleCsv(M.RecoveryLog, user._id, ['dateKey', 'sleepHours', 'sleepQuality', 'soreness', 'fatigue', 'energy', 'stress', 'restDay', 'notes', 'steps', 'hrAvg', 'hrMin', 'hrMax', 'restingHr', 'hrvMs', 'totalKcal', 'activeKcal'], 'device');
   else throw new HttpError(400, 'Unknown CSV type.');
   return new Response(csv, {
     headers: {
