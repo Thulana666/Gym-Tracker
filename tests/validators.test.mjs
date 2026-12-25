@@ -19,7 +19,7 @@ test('create schemas keep their defaults', () => {
   assert.deepEqual(ex.instructions, []);
 });
 
-import { normaliseDay, mergeWearableDay, checkInSleep, withoutDevice } from '../lib/integrations/wearables.js';
+import { normaliseDay, mergeWearableDay, checkInSleep, withoutDevice, syncGaps } from '../lib/integrations/wearables.js';
 import { readiness, recoveryObservations } from '../lib/calc/recovery.js';
 
 test('wearable data fills gaps but never overwrites what the athlete entered', () => {
@@ -40,6 +40,15 @@ test('heart rate and calories are kept as recorded, and odd readings are dropped
   const { device } = mergeWearableDay({ dateKey: '2026-12-20', device: { source: 'health_connect', hrMax: 151, activeKcal: 400, steps: 10 } }, day);
   assert.deepEqual(device, { source: 'health_connect', hrAvg: 72, hrMin: 48, hrMax: 151, totalKcal: 2310, activeKcal: 400, steps: 10 }, 'a missing number does not wipe an earlier one');
   assert.equal(normaliseDay({ dateKey: '2026-12-20', hrAvg: '70', totalKcal: null }, 'health_connect').hrAvg, null);
+});
+
+test('what never arrived or stopped arriving is named, a day or two late is not', () => {
+  const log = (dateKey, device) => ({ dateKey, device });
+  const logs = [log('2026-12-01', { sleepHours: 6.6, steps: 1800 }), log('2026-12-22', { hrMin: 73, hrMax: 178 }), log('2026-12-25', { steps: 96 }), { dateKey: '2026-12-25', sleepHours: 8 }];
+  assert.deepEqual(syncGaps(logs), { never: ['calories'], stopped: [{ name: 'sleep', last: '2026-12-01' }] });
+  // Nothing newer at all means the phone has not synced, which the page says elsewhere.
+  assert.deepEqual(syncGaps(logs.slice(0, 1)), { never: ['heart rate', 'calories'], stopped: [] });
+  assert.deepEqual(syncGaps([]).stopped, []);
 });
 
 test('a corrected night follows the device, until the athlete types their own', () => {

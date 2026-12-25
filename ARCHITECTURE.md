@@ -309,7 +309,10 @@ heart rate, heart rate variability and calories burned, and sends daily numbers 
   belongs to the day it ended on, comes from one source app, and leaves out time awake.
 * **What is missing.** The app lists, for each kind of data, on how many of the last 30 days Health
   Connect had it, or that it is not allowed. Only these counts are kept on the phone. The Recovery
-  page names what has not arrived at all.
+  page names what never arrived or stopped arriving (`syncGaps()`).
+* **Only current numbers.** The Recovery page shows a value from today or yesterday. Anything older
+  is given as "none since" its date. Heart rate is shown as lowest to highest, not as an average:
+  watches take most readings during workouts, so an average says little about the day.
 * **Merging.** `mergeWearableDay()` stores the numbers under `RecoveryLog.device` and fills
   `sleepHours` only while the athlete has not typed it (`device.sleepFromDevice`). Emptying the
   field brings the device value back. Odd readings are dropped one by one by `normaliseDay()`.

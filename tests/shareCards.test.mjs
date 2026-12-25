@@ -243,4 +243,6 @@ test('recovery shows sleep and the estimate, never the check-in answers', () => 
   assert.deepEqual(labels(card), ['7.5 h Last sleep', '6.8 h Average sleep', '2 Days off this week']);
   assert.doesNotMatch(JSON.stringify(card), /PRIVATE|soreness|stress|quads/i);
   assert.equal(recoveryCard({ readiness: null, logs: [] }), null);
+  const old = recoveryCard({ readiness: { score: 72, label: 'Train as planned' }, dateKey: '2026-12-24', logs: [log('2026-12-01', 6.6), log('2026-11-30', 7)] });
+  assert.deepEqual(labels(old), ['6.8 h Average sleep'], 'a night from weeks ago is not the last sleep');
 });

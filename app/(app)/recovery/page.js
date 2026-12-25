@@ -16,9 +16,9 @@ import { post, api } from '@/lib/client/api';
 import { recoveryCard } from '@/lib/calc/shareCards';
 import { isCheckIn } from '@/lib/calc/recovery';
 import { MUSCLE_LABEL } from '@/lib/constants';
-import { todayKey, fmtDate, rangeKeys } from '@/lib/dates';
+import { todayKey, addDays, fmtDate, rangeKeys } from '@/lib/dates';
 import { fmtNumber } from '@/lib/units';
-import { WEARABLE_PROVIDERS } from '@/lib/integrations/wearables';
+import { WEARABLE_PROVIDERS, syncGaps } from '@/lib/integrations/wearables';
 import styles from './recovery.module.css';
 
 const SCALES = [
@@ -159,29 +159,48 @@ function CheckIn({ data, date, setDate, onSaved }) {
   );
 }
 
-// `today`: how today's number is described. `range`: the day's lowest and highest beside its average.
+// `soFar`: grows through the day. `total`: worth comparing with yesterday's full number. `from`: shown as a range.
+// Heart rate has no average here: watches take most readings during workouts, so an average says little about the day.
 const DEVICE_STATS = [
-  { key: 'sleepHours', label: 'Sleep', unit: 'h', digits: 1, today: 'last night' },
-  { key: 'steps', label: 'Steps', today: 'today so far' },
-  { key: 'hrAvg', label: 'Heart rate, average', unit: 'bpm', range: ['hrMin', 'hrMax'], today: 'today so far' },
+  { key: 'sleepHours', label: 'Sleep', unit: 'h', digits: 1, when: ['last night', 'the night before last'] },
+  { key: 'steps', label: 'Steps', soFar: true, total: true },
+  { key: 'hrMax', from: 'hrMin', label: 'Heart rate, low to high', unit: 'bpm', soFar: true },
   { key: 'restingHr', label: 'Resting heart rate', unit: 'bpm' },
   { key: 'hrvMs', label: 'Heart rate variability', unit: 'ms' },
-  { key: 'totalKcal', label: 'Calories burned', unit: 'kcal', today: 'today so far' },
-  { key: 'activeKcal', label: 'Active calories', unit: 'kcal', today: 'today so far' },
+  { key: 'totalKcal', label: 'Total calories', unit: 'kcal', soFar: true, total: true },
+  { key: 'activeKcal', label: 'Active calories', unit: 'kcal', soFar: true, total: true },
 ];
+const has = (stat, day) => day?.[stat.key] != null && (!stat.from || day[stat.from] != null);
+const show = (stat, day) => `${stat.from ? `${fmtNumber(day[stat.from], 0)}–` : ''}${fmtNumber(day[stat.key], stat.digits || 0)}`;
 
-/** What a linked phone has not sent at all, so an empty spot on the page is explained. */
-function notReceived(logs) {
-  const has = (...keys) => logs.some((l) => keys.some((k) => l.device?.[k] != null));
-  return [!has('sleepHours') && 'sleep', !has('steps') && 'steps', !has('hrAvg', 'restingHr') && 'heart rate', !has('totalKcal', 'activeKcal') && 'calories'].filter(Boolean);
+/** One number from the phone. Only today's or yesterday's counts as current: anything older is named by its date, not shown as the value. */
+function DeviceStat({ stat, days, today }) {
+  const yesterday = addDays(today, -1);
+  const day = days.findLast((d) => has(stat, d));
+  const current = day.dateKey >= yesterday;
+  const before = stat.total && day.dateKey === today && days.find((d) => d.dateKey === yesterday && has(stat, d));
+  const [now, last] = stat.when || [stat.soFar ? 'today so far' : 'today', 'yesterday'];
+  return (
+    <div className="stat">
+      <span className="stat-label">{stat.label}</span>
+      <span className="stat-value">
+        {current ? show(stat, day) : '—'}
+        {current && stat.unit && <small> {stat.unit}</small>}
+      </span>
+      <span className="xs muted">{!current ? `none since ${fmtDate(day.dateKey)}` : day.dateKey === today ? now : last}</span>
+      {before && <span className="xs muted">yesterday {show(stat, before)}</span>}
+    </div>
+  );
 }
 
 /** What 666 Sync brought in, as recorded: no scores and no advice drawn from it. */
 function DeviceCard({ logs }) {
-  const days = logs.filter((l) => DEVICE_STATS.some((s) => l.device?.[s.key] != null)).map((l) => ({ dateKey: l.dateKey, ...l.device }));
+  const days = logs.filter((l) => DEVICE_STATS.some((s) => has(s, l.device))).map((l) => ({ dateKey: l.dateKey, ...l.device }));
   if (!days.length) return null;
   const today = todayKey();
-  const stats = DEVICE_STATS.map((s) => ({ ...s, day: days.findLast((d) => d[s.key] != null) })).filter((s) => s.day);
+  const stats = DEVICE_STATS.filter((s) => days.some((d) => has(s, d)));
+  const shown = (key) => stats.some((s) => s.key === key);
+  const columns = stats.flatMap((s) => (s.from ? [{ ...s, key: s.from, label: 'Lowest heart rate' }, { ...s, label: 'Highest heart rate' }] : [s]));
   const steps = new Map(days.filter((d) => d.steps != null).map((d) => [d.dateKey, d.steps]));
   const first = [...steps.keys()][0];
   return (
@@ -189,19 +208,15 @@ function DeviceCard({ logs }) {
       <div className={styles.device}>
         <div className={styles.deviceStats}>
           {stats.map((s) => (
-            <div key={s.key} className="stat">
-              <span className="stat-label">{s.label}</span>
-              <span className="stat-value">
-                {fmtNumber(s.day[s.key], s.digits || 0)}
-                {s.unit && <small> {s.unit}</small>}
-              </span>
-              <span className="xs muted">
-                {s.range && s.range.every((k) => s.day[k] != null) && `${s.day[s.range[0]]} to ${s.day[s.range[1]]}, `}
-                {s.day.dateKey === today ? s.today || 'today' : fmtDate(s.day.dateKey)}
-              </span>
-            </div>
+            <DeviceStat key={s.key} stat={s} days={days} today={today} />
           ))}
         </div>
+        {(shown('hrMax') || shown('totalKcal')) && (
+          <p className="xs muted">
+            {shown('hrMax') && 'Heart rate is the lowest and highest reading that was shared. Some watches share only those taken during a workout. '}
+            {shown('totalKcal') && 'Total calories include what your body burns at rest.'}
+          </p>
+        )}
         {steps.size > 1 && (
           <ChartFrame
             title="Steps"
@@ -209,7 +224,7 @@ function DeviceCard({ logs }) {
             data={days}
             columns={[
               { key: 'dateKey', label: 'Date', format: (v) => fmtDate(v) },
-              ...stats.map((s) => ({ key: s.key, label: s.unit ? `${s.label} (${s.unit})` : s.label, align: 'right', format: (v) => (v == null ? '—' : fmtNumber(v, s.digits || 0)) })),
+              ...columns.map((s) => ({ key: s.key, label: s.unit ? `${s.label} (${s.unit})` : s.label, align: 'right', format: (v) => (v == null ? '—' : fmtNumber(v, s.digits || 0)) })),
             ]}
           >
             <ColumnChart data={rangeKeys(first, today).map((d) => ({ dateKey: d, steps: steps.get(d) ?? null }))} xKey="dateKey" series={[{ key: 'steps', label: 'Steps' }]} height={200} />
@@ -251,6 +266,7 @@ export default function RecoveryPage() {
   const r = data.readiness;
   const trend = data.logs.map((l) => ({ dateKey: l.dateKey, sleep: l.sleepHours ?? null, readiness: l.readiness }));
   const obs = data.observations.map((o) => ({ kind: o.tone === 'attention' ? 'recommendation' : 'measured', title: o.tone === 'attention' ? 'Worth a look' : 'Noted', text: o.text }));
+  const gaps = syncGaps(data.logs);
   const muscles = [...data.muscles].sort((a, b) => (a.daysAgo ?? 99) - (b.daysAgo ?? 99));
 
   return (
@@ -323,9 +339,11 @@ export default function RecoveryPage() {
       <DeviceCard logs={data.logs} />
 
       <Card title="Wearables" icon={Watch} tight className={styles.wear}>
-        {data.sync?.syncedAt && notReceived(data.logs).length > 0 && (
+        {data.sync?.syncedAt && (gaps.never.length > 0 || gaps.stopped.length > 0) && (
           <p className={`small ${styles.missing}`}>
-            Nothing has arrived for {new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(notReceived(data.logs))} in the last 30 days. Open 666 Sync on your phone: it lists what is allowed and what Health Connect has.
+            {gaps.never.length > 0 && `Nothing has arrived for ${new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(gaps.never)} in the last 30 days. `}
+            {gaps.stopped.map((g) => `No ${g.name} has arrived since ${fmtDate(g.last)}. `)}
+            666 Sync on your phone shows what is allowed. If it is allowed there, check that your watch app still shares it with Health Connect.
           </p>
         )}
         <p className="small">
